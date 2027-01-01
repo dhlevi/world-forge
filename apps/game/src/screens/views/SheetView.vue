@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Health } from '../../actors/health';
 /** The character sheet, over the map: who they are, their life, skills and belongings. */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { SheetScreen } from '../play';
 import { Body, History, Identity, Mood, Pools, Skills, Traits, moneyText, hairText, beardText } from '../../actors/components';
 import { Inventory } from '../../actors/items/inventory';
@@ -45,7 +45,12 @@ const fame = screen.fame();
 const personas = screen.personas();
 const memberships = screen.memberships();
 const ui = screen.state;
-/** The wanderer's tastes (game/town/attraction.ts), while the game includes attraction. */
+/** The wanderer's own conscience (game/wanderer/conscience.ts), and the wanderer's tastes (game/town/attraction.ts). */
+const mind = screen.conscience, conscience = mind.words(), heard = ref(mind.heard);
+function hear(on: boolean): void {
+  mind.hear(on);
+  heard.value = on;
+}
 const tastes = computed(() => screen.tastes());
 const kills = computed(() => Object.entries(a.get(History)?.d.kills ?? {}).sort((x, y) => y[1] - x[1]));
 const killTotal = computed(() => kills.value.reduce((t, k) => t + k[1], 0));
@@ -160,6 +165,9 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
         <div class="cc-label">Foes defeated ({{ killTotal }})</div>
         <div v-for="k in kills" :key="k[0]" class="kv"><span>{{ k[0].charAt(0).toUpperCase() + k[0].slice(1) }}</span><span class="dim">{{ k[1] }}</span></div>
       </template>
+      <div class="cc-label">Your conscience</div>
+      <p v-for="(l, i) in conscience" :key="'c' + i" class="dim">{{ l }}</p>
+      <label class="dim heed"><input type="checkbox" :checked="heard" @change="hear(($event.target as HTMLInputElement).checked)" /> Hear from it</label>
       <div v-if="mood?.moodlets.length" class="cc-label">Mood</div>
       <div v-for="m in mood?.moodlets ?? []" :key="m.id" class="dim">{{ m.text }} ({{ m.value > 0 ? '+' : '' }}{{ m.value }})</div>
     </div>
@@ -214,6 +222,8 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
 </template>
 
 <style scoped>
+.heed { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.heed input { width: auto; flex: none; }
 .warn { color: #d9a441; }
 .sheet { width: min(860px, 92vw); max-height: 86vh; overflow: auto; }
 .sheet-name { font-size: 1.3em; color: var(--accent); }

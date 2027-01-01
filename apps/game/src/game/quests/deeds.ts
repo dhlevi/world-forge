@@ -36,7 +36,7 @@ import type { TurnCheck } from './checks';
 import { placeBeasts } from './contract';
 import type { QuestEngine } from './engine';
 import { metres } from './geo';
-import { whoOf, type QTask, type Quest } from './model';
+import { whoOf, type QTask, type Quest, type RoleRef } from './model';
 import { num } from './words';
 
 /** What the placing of a camp needs of the game, and a camp: a task's spot and its people, or a great foe's own (game/story/menaces.ts). */
@@ -144,6 +144,9 @@ export function noticeAt(p: Pick<Presence, 'sneaking' | 'sneak' | 'light' | 'vei
   const dark = camp && p.light < 0.35 ? 0.65 : 1, creep = p.sneaking ? Math.max(0.2, 0.55 - p.sneak / 250) : 1;
   return Math.max(2, Math.round(14 * dark * creep * (p.veil ?? 1)));
 }
+
+/** A settlement, as a part in a quest. */
+export const siteRole = (t: { id: string; name: string; lon: number; lat: number }): RoleRef => ({ kind: 'site', id: t.id, name: t.name, siteId: t.id, siteName: t.name, lon: t.lon, lat: t.lat });
 
 /** One of a spot's people: outlaws, or those who are there honestly. */
 export function someone(e: E, key: string, part: string, i: number, trade: string, at: Spot, o: { outlaw?: boolean; sleeps?: boolean } = {}): PlacedPerson {

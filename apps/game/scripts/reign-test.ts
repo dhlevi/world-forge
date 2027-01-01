@@ -39,7 +39,7 @@ const land = async () => {
     s.game.updateHud();
   }
   s.campaigns.run();
-  s.loadAround = async () => {};
+  s.loadAround = async () => true;
   s.campaigns.d.news = [];
   fed(s);
   return s;

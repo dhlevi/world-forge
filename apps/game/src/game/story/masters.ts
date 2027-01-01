@@ -176,7 +176,7 @@ export class Masters {
       case 'join':
         c.serve = { trust: 0, since: this.now, top: 0, did: c.serve?.did ?? 0, free: this.now };
         s.game.say(`${this.says(def.join.told, c)} (Journal, Great foes.)`);
-        s.company.mind.saw('heresy');
+        s.did('heresy');
         return him ? def.join.himSays : def.join.earSays;
       case 'work': {
         const q = this.make(r, c, def);
@@ -229,7 +229,7 @@ export class Masters {
       if (what === 'town' && to) (c.spared ??= []).push(to.id);
       if (what === 'seeker') s.cataclysm.tells(c, 1);
       if (to) s.law.deed({ id: to.id, name: to.name }, `came from ${c.name}, and spoke for the living`, 30, this.now);
-      s.company.mind.saw('mercy');
+      s.did('mercy');
     }
     if (any(CAUGHT)) {
       s.game.say(def.caught);
@@ -240,7 +240,7 @@ export class Masters {
       c.at -= w.days * DAY;
       if (what === 'town' && to) s.cataclysm.falls(c, { id: to.id, name: to.name, lon: to.lon!, lat: to.lat! });
       if (w.seen && to) s.reputation.deed('villainy', 3 * w.seen, w.seen, s.reputation.scopeOf(to.id), undefined, `came to ${to.name} for ${def.of}`);
-      s.company.mind.saw(what === 'town' ? 'cruelty' : 'heresy');
+      s.did(what === 'town' ? 'cruelty' : 'heresy');
     }
     this.trusts(c, def, any(QUIET) ? Math.round(w.trust * 0.7) : w.trust);
   }

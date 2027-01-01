@@ -123,7 +123,7 @@ export class Fieldcraft {
       herbs: (skill, season, grade, rnd) => this.s.alchemy.gather(skill, season, grade, rnd),
       sleep: (hours, quality, onHour) => this.s.body.sleep(hours, quality, { onHour }),
       familiarWatch: () => this.s.servants.watching(),
-      company: { hands: () => this.s.company.keep.hands(), watched: () => this.s.company.keep.watched(), words: () => this.s.company.keep.watchWords(), supper: () => this.s.company.keep.supper(), fireside: (n) => this.s.company.mind.fireside(n), camped: (fire) => this.s.company.mind.saw(fire ? 'fireside' : 'coldcamp', fire ? 0.5 : 1) },
+      company: { hands: () => this.s.company.keep.hands(), watched: () => this.s.company.keep.watched(), words: () => this.s.company.keep.watchWords(), supper: () => this.s.company.keep.supper(), fireside: (n) => this.s.company.mind.fireside(n), camped: (fire) => this.s.did(fire ? 'fireside' : 'coldcamp', fire ? 0.5 : 1) },
     };
   }
 

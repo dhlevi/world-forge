@@ -53,7 +53,7 @@ export const gapWords = (gap: number): string => (gap <= 0.8 ? 'near enough to s
 
 /** The hands' part of the coin; what keeping all of it does to them; and what setting on an honest ship does, by nature. */
 export const HANDS_SHARE = 0.5, MEAN = -15;
-export const MINDS_IT = /Pious|Just|Honest|Generous|Patient|Calm/, LIKES_IT = /Greedy|Cruel|Wrathful|Ambitious/;
+export const MINDS_AT = -6, LIKES_AT = 0;
 export const MINDS = -12, LIKES = 5;
 /** What a haven gives for a stolen lot, against the market's price; and for a stolen ship, against a yard's. */
 export const FENCE = 0.75, FENCE_SHIP = 0.7;

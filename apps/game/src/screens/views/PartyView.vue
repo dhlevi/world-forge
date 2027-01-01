@@ -5,6 +5,7 @@ import type { PartyScreen } from '../party';
 import { moneyText } from '../../actors/components';
 import { opinionWords } from '../../world/opinions';
 import { CARES } from '../../rules/party-mind';
+import { changedWords } from '../../rules/values';
 import { SKILL } from '../../actors/data/skills';
 import { ORDERS, SORTS, type HireSort, type Order } from '../../rules/party';
 
@@ -23,7 +24,7 @@ const view = computed(() => {
     list: party.list.map((c) => ({
       c, health: party.health(c), orders: party.orders(c), owed: party.owes(c), doing: party.fight.doing(c), thinks: opinionWords(s.people.opinions.of(c.p.id, s.game.time)),
       late: (c.wage > 0 && s.game.time - c.paidTo > 8 * 86400) || (!!c.due && s.game.time - (c.dueAt ?? 0) > 86400),
-      mood: party.mind.mood(c), why: party.mind.reasons(c).slice(0, 5), bonds: party.mind.bondsOf(c), cares: party.mind.known(c).map((id) => CARES[id].name),
+      mood: party.mind.mood(c), why: party.mind.reasons(c).slice(0, 5), bonds: party.mind.bondsOf(c), cares: party.mind.known(c).map((id) => CARES[id].name), changed: changedWords(c.drift),
       knows: party.keep.knows(c).slice(0, 4).map((k) => `${SKILL.get(k.id)?.name ?? k.id} ${k.n}`).join(', '), gear: st.gear === c.p.id ? party.gear.of(c) : [],
       wish: party.cause.trusts(c) ? 'There is something they would ask of you: talk to them.' : c.wish?.state === 'asked' ? `You have given your word: ${s.quests.list.find((q) => q.id === c.wish!.id)?.title ?? 'what they asked'}.` : '',
       what: c.sort in SORTS ? SORTS[c.sort as HireSort].name : c.sort === 'kin' ? (c.p.tie ?? 'kin') : c.sort === 'debt' ? 'paying a debt' : c.sort === 'cause' ? 'here for a cause' : c.sort === 'crew' ? `your ship's ${c.p.trade.replace(/^ship's /, '')}` : 'friend',
@@ -63,6 +64,7 @@ const orders = Object.entries(ORDERS) as [Order, (typeof ORDERS)[Order]][];
         <template v-if="v.knows">Knows: {{ v.knows }}. </template>
         Toward you: {{ v.thinks.replace(' toward you', '') }}.
         <template v-if="v.cares.length">Cares for {{ v.cares.join(', ') }}. </template>
+        <template v-if="v.changed.length">Is {{ v.changed.join(', ') }} than when you met. </template>
         <template v-if="v.bonds.length">{{ v.bonds.join('; ').replace(/^./, (x) => x.toUpperCase()) }}. </template>
         <span v-if="v.wish">{{ v.wish }} </span>
         <span v-if="v.c.notice" class="owed">Means to leave you at the next settlement.</span>

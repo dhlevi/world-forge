@@ -259,7 +259,7 @@ export function wireBubble(ps: PlaySession): void {
       ps.quests.onCrime();
       ps.reputation.crime(kind, witnesses);
       // The company see it, whoever else does (game/party/party-mind.ts).
-      ps.company.mind.saw(kind === 'murder' ? 'murder' : kind === 'theft' || kind === 'burglary' || kind === 'livestock' ? 'theft' : kind === 'arson' ? 'arson' : kind === 'heresy' ? 'heresy' : kind === 'witchcraft' || kind === 'sorcery' ? 'sorcery' : 'crime');
+      ps.did(kind === 'murder' ? 'murder' : kind === 'theft' || kind === 'burglary' || kind === 'livestock' ? 'theft' : kind === 'arson' ? 'arson' : kind === 'heresy' ? 'heresy' : kind === 'witchcraft' || kind === 'sorcery' ? 'sorcery' : 'crime');
     };
     ps.strife.onArrest = (r) => ps.justice.arrest(r);
     // The sick keep to their beds or go to a healer; a town shut keeps its people in (game/sickness/epidemics.ts).

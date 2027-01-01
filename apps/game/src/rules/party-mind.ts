@@ -4,11 +4,9 @@
  * Proposed numbers, to tune in play.
  */
 
-// ---- What they care about ---------------------------------------------------------------------------
+import { HELD, VALUES, type Seen, type Value, type Values } from './values';
 
-/** What the wanderer does (or what befalls them all) that someone may mind, or be glad of. */
-export type Seen =
-  | 'mercy' | 'cruelty' | 'murder' | 'theft' | 'crime' | 'victory' | 'alms' | 'profit' | 'prayer' | 'heresy' | 'felling' | 'forage' | 'fireside' | 'table' | 'coldcamp' | 'learning' | 'sorcery' | 'finework' | 'drunk' | 'arson';
+// ---- What they care about ---------------------------------------------------------------------------
 
 export interface Care {
   /** As one says it: "What matters to me? ..." */
@@ -19,36 +17,52 @@ export interface Care {
   by: Partial<Record<Seen, number>>;
 }
 export const CARES: Record<string, Care> = {
-  mercy: { name: 'mercy', says: 'That the beaten are let live. Anyone can kill a man on his knees.', by: { mercy: 6, alms: 2, cruelty: -14, murder: -16, arson: -10 } },
-  law: { name: 'the law', says: 'That a thing is done rightly. I will not be hanged for another\'s crimes.', by: { crime: -5, theft: -7, murder: -16, arson: -12, cruelty: -4 } },
-  glory: { name: 'a name worth having', says: 'To be spoken of. I did not leave home to grow old on a stool.', by: { victory: 5, mercy: -1 } },
-  coin: { name: 'coin', says: 'Coin. You may smile, but you have never been without it.', by: { profit: 5, alms: -4, theft: 1 } },
-  gods: { name: 'the gods', says: 'That the gods are given their due. We go nowhere without them.', by: { prayer: 4, alms: 3, heresy: -12, sorcery: -3, murder: -10 } },
+  // (What one holds to: what moves them is in rules/values.ts.)
+  mercy: { name: 'mercy', says: 'That the beaten are let live. Anyone can kill a man on his knees.', by: {} },
+  hard: { name: 'being feared', says: 'That they are afraid of us. Then you need only do it once.', by: {} },
+  law: { name: 'the law', says: 'That a thing is done rightly. I will not be hanged for another\'s crimes.', by: {} },
+  free: { name: 'nobody\'s law', says: 'That nobody tells me what I may do. Least of all a man in a hat.', by: {} },
+  honest: { name: 'an honest word', says: 'That you mean what you say, and leave what is not yours.', by: {} },
+  sharp: { name: 'quick fingers', says: 'That you look at a lock and see a door. Most people see a lock.', by: {} },
+  word: { name: 'standing by one\'s own', says: 'That you do not leave your own behind. I was left, once.', by: {} },
+  self: { name: 'themselves', says: 'Me. I would not want there to be any confusion about it.', by: {} },
+  glory: { name: 'a name worth having', says: 'To be spoken of. I did not leave home to grow old on a stool.', by: {} },
+  coin: { name: 'coin', says: 'Coin. You may smile, but you have never been without it.', by: {} },
+  gods: { name: 'the gods', says: 'That the gods are given their due. We go nowhere without them.', by: {} },
+  nogods: { name: 'being left alone by the gods', says: 'That nobody prays at me. I have been prayed at by experts.', by: {} },
   wild: { name: 'the wild places', says: 'The woods, and quiet. Take what you need of them, and no more.', by: { felling: -3, forage: 2, arson: -10 } },
   hearth: { name: 'a fire and a full pot', says: 'A fire, a full pot, and somewhere dry to lie. The rest is talk.', by: { fireside: 4, table: 5, coldcamp: -4 } },
   learning: { name: 'learning', says: 'To know a thing I did not know yesterday. It is why I walk.', by: { learning: 4, finework: 1, arson: -6 } },
   craft: { name: 'good work', says: 'A thing well made. You can tell a man by what leaves his hands.', by: { finework: 5, learning: 1, arson: -6 } },
-  plain: { name: 'plain dealing, and no sorcery', says: 'Plain dealing, and no sorcery. I have seen what comes of it.', by: { sorcery: -6, theft: -4, heresy: -4, prayer: 1 } },
+  plain: { name: 'there being no sorcery', says: 'No sorcery. I have seen what comes of it.', by: { sorcery: -6 } },
   cheer: { name: 'good company', says: 'Songs, and talk, and somebody to drink with. It is a long road else.', by: { fireside: 4, table: 4, drunk: 2 } },
 };
+
+/** What one who holds to a value, or against it, is said to care for. */
+const HELD_AS: Record<Value, [string, string | null]> = { mercy: ['mercy', 'hard'], law: ['law', 'free'], honesty: ['honest', 'sharp'], loyalty: ['word', 'self'], faith: ['gods', 'nogods'], glory: ['glory', null], gain: ['coin', null] };
+/** What one cares for by what they hold to, the strongest first. */
+export const caresBy = (v: Values): string[] => VALUES.filter((k) => Math.abs(v[k]) >= HELD).sort((a, b) => Math.abs(v[b]) - Math.abs(v[a])).map((k) => HELD_AS[k][v[k] > 0 ? 0 : 1]).filter((x): x is string => !!x);
+/** And by one of them. */
+export const careFor = (v: Values, k: Value): string | null => (Math.abs(v[k]) >= HELD ? HELD_AS[k][v[k] > 0 ? 0 : 1] : null);
+/** Tastes, which are nobody's business: what one may care for besides. */
+export const TASTES = ['wild', 'hearth', 'learning', 'craft', 'plain', 'cheer'];
 
 /** What the wanderer did, as it is remembered against or for them. */
 export const SEEN_WORDS: Record<Seen, string> = {
   mercy: 'showed mercy', cruelty: 'was cruel to the helpless', murder: 'did murder', theft: 'stole', crime: 'broke the law', victory: 'won us a fight', alms: 'gave to the poor', profit: 'made us richer', prayer: 'honoured the gods',
-  heresy: 'spoke against the gods', felling: 'felled living trees', forage: 'lived off the land', fireside: 'kept us a fire', table: 'fed us well', coldcamp: 'left us to a cold camp', learning: 'sought after learning', sorcery: 'worked sorcery', finework: 'made a fine thing', drunk: 'drank with a will', arson: 'set fires',
+  heresy: 'spoke against the gods', felling: 'felled living trees', forage: 'lived off the land', fireside: 'kept us a fire', table: 'fed us well', coldcamp: 'left us to a cold camp', learning: 'sought after learning', sorcery: 'worked sorcery', finework: 'made a fine thing', drunk: 'drank with a will', arson: 'set fires', burning: 'burnt people out of their homes', extortion: 'took from those who could not say no', betrayal: 'turned on one who trusted you', kept: 'kept your word', conquest: 'took a town',
 };
 
-/** The leanings of a nature (a trait), or of a trade, toward things to care about. */
+/** The leanings of a nature (a trait), or of a trade, toward tastes. */
 export const LEANS: Record<string, string[]> = {
-  Pious: ['gods'], Zealous: ['gods', 'plain'], Greedy: ['coin'], Generous: ['mercy'], Just: ['law', 'mercy'], Honest: ['plain', 'law'], Brave: ['glory'], Ambitious: ['glory', 'coin'], Diligent: ['craft'], Gregarious: ['cheer'], Content: ['hearth'],
-  Cruel: ['glory'], Cynical: ['coin'], Paranoid: ['plain'], Patient: ['learning'], Calm: ['wild'], Trusting: ['mercy'], Shy: ['wild'], Wrathful: ['glory'], Craven: ['hearth'],
+  Diligent: ['craft'], Gregarious: ['cheer'], Content: ['hearth'], Paranoid: ['plain'], Patient: ['learning'], Scholarly: ['learning'], Calm: ['wild'], Shy: ['wild'], Craven: ['hearth'], Slothful: ['hearth'],
 };
 export const TRADE_LEANS: [RegExp, string[]][] = [
-  [/hunter|trapper|forester|guide|shepherd|archer|scout/, ['wild']], [/mage/, ['learning']], [/priest|monk|nun|friar/, ['gods', 'mercy']], [/physician|healer|midwife|herbalist/, ['mercy', 'learning']], [/smith|carpenter|mason|joiner|weaver|tailor|potter|cooper/, ['craft']],
-  [/scholar|scribe|librarian|apothecary/, ['learning']], [/merchant|trader|pedlar|sellsword/, ['coin']], [/cook|baker|innkeeper|porter|labourer/, ['hearth']], [/minstrel|player|tapster|brewer/, ['cheer']], [/spear for hire|soldier|guard/, ['law']],
+  [/hunter|trapper|forester|guide|shepherd|archer|scout/, ['wild']], [/mage/, ['learning']], [/physician|healer|midwife|herbalist/, ['learning']], [/smith|carpenter|mason|joiner|weaver|tailor|potter|cooper/, ['craft']],
+  [/scholar|scribe|librarian|apothecary/, ['learning']], [/cook|baker|innkeeper|porter|labourer/, ['hearth']], [/minstrel|player|tapster|brewer/, ['cheer']],
 ];
 /** The natures one for hire may have, besides their boldness. */
-export const NATURES = ['Pious', 'Greedy', 'Just', 'Generous', 'Honest', 'Gregarious', 'Diligent', 'Cynical', 'Patient', 'Wrathful', 'Calm', 'Cruel', 'Ambitious', 'Content'];
+export const NATURES = ['Pious', 'Greedy', 'Just', 'Generous', 'Honest', 'Gregarious', 'Diligent', 'Cynical', 'Patient', 'Wrathful', 'Calm', 'Cruel', 'Ambitious', 'Content', 'Cunning'];
 
 // ---- Moods ------------------------------------------------------------------------------------------
 
@@ -66,7 +80,7 @@ export const GRIEF_HALF = 8;
 // ---- Between themselves -----------------------------------------------------------------------------
 
 /** Natures that sit ill together. */
-const CLASH: [string, string][] = [['Cruel', 'Generous'], ['Cruel', 'Just'], ['Greedy', 'Generous'], ['Pious', 'Cynical'], ['Zealous', 'Cynical'], ['Wrathful', 'Wrathful'], ['Wrathful', 'Calm'], ['Honest', 'Cruel'], ['Gregarious', 'Shy'], ['Ambitious', 'Content'], ['Ambitious', 'Ambitious'], ['Diligent', 'Content'], ['Brave', 'Craven']];
+const CLASH: [string, string][] = [['Cruel', 'Generous'], ['Cruel', 'Just'], ['Greedy', 'Generous'], ['Pious', 'Cynical'], ['Zealous', 'Cynical'], ['Wrathful', 'Wrathful'], ['Wrathful', 'Calm'], ['Honest', 'Cruel'], ['Honest', 'Cunning'], ['Just', 'Cunning'], ['Gregarious', 'Shy'], ['Ambitious', 'Content'], ['Ambitious', 'Ambitious'], ['Diligent', 'Content'], ['Brave', 'Craven']];
 export const clash = (a: string[], b: string[]): number => CLASH.filter(([x, y]) => (a.includes(x) && b.includes(y)) || (a.includes(y) && b.includes(x))).length;
 export const alike = (a: string[], b: string[]): number => a.filter((t) => t !== 'Wrathful' && t !== 'Ambitious' && b.includes(t)).length;
 /** How two take to each other at first (-40 to 40), by their natures, their peoples and faiths, and chance (0 to 1). */

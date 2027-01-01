@@ -26,6 +26,7 @@ const money = computed(() => (void st.rev, screen.play.session.player?.get(Inven
       <div v-if="x.acts.length" class="acts">
         <button v-for="a in x.acts" :key="a.id" :disabled="!!a.why" :title="a.why ?? ''" @click="screen.act(a.id, a.sure)">{{ st.sure === a.id ? `${a.label}: are you sure?` : a.label }}</button>
       </div>
+      <template v-for="a in x.acts" :key="`s:${a.id}`"><p v-for="(l, i) in st.sure === a.id ? a.says ?? [] : []" :key="i" class="small says">{{ l }}</p></template>
     </section>
     <footer v-if="st.message" class="msg">{{ st.message }}</footer>
   </div>
@@ -39,5 +40,6 @@ h3 { margin: 12px 0 2px; font-weight: 500; }
 .small { font-size: 0.92em; margin: 3px 0; }
 .acts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
 .acts button { padding: 3px 9px; font-size: 0.9em; }
+.says { color: #d9a441; }
 .msg { color: var(--accent); min-height: 1.3em; margin-top: 8px; position: sticky; bottom: 0; background: var(--panel); }
 </style>

@@ -13,6 +13,8 @@ import { SP } from '../gen/special';
 import { MinHeap } from '../gen/heap';
 import { DMath } from '../dmath';
 
+const sq = (x: number): number => x * x;
+
 export const STEP_M = CHUNK * TILE_M;
 
 /** What a travel step is like, for costs and for the player. */
@@ -374,9 +376,9 @@ export class TravelGrid {
     };
     const shun = (o.avoid ?? []).map((a) => {
       const p = this.lw.frame.fromLL(a.lon, a.lat);
-      return { x: p[0] / STEP_M, y: -p[1] / STEP_M, r2: ((a.km * 1000) / STEP_M) ** 2 };
+      return { x: p[0] / STEP_M, y: -p[1] / STEP_M, r2: sq((a.km * 1000) / STEP_M) };
       // (Not one that the way begins or ends in: there is no going round that.)
-    }).filter((a) => (ax + 0.5 - a.x) ** 2 + (ay + 0.5 - a.y) ** 2 >= a.r2 && (bx + 0.5 - a.x) ** 2 + (by + 0.5 - a.y) ** 2 >= a.r2 && a.x > x0 - 99 && a.y > y0 - 99 && a.x < x0 + w + 99 && a.y < y0 + h + 99);
+    }).filter((a) => sq(ax + 0.5 - a.x) + sq(ay + 0.5 - a.y) >= a.r2 && sq(bx + 0.5 - a.x) + sq(by + 0.5 - a.y) >= a.r2 && a.x > x0 - 99 && a.y > y0 - 99 && a.x < x0 + w + 99 && a.y < y0 + h + 99);
     const heap = new MinHeap(4096);
     const s = idx(ax, ay), t = idx(bx, by);
     g[s] = 0;
@@ -397,7 +399,7 @@ export class TravelGrid {
         if (closed[k2]) continue;
         const m = this.stepMinutes(x, y, nx, ny);
         if (m === Infinity || (o.avoidFords && this.cell(nx, ny).swim)) continue;
-        const ng = g[k] + this.stepCost(nx, ny, m, dx && dy ? Math.SQRT2 : 1, best, o) + (shun.some((a) => (nx + 0.5 - a.x) ** 2 + (ny + 0.5 - a.y) ** 2 < a.r2) ? SHUN : 0);
+        const ng = g[k] + this.stepCost(nx, ny, m, dx && dy ? Math.SQRT2 : 1, best, o) + (shun.some((a) => sq(nx + 0.5 - a.x) + sq(ny + 0.5 - a.y) < a.r2) ? SHUN : 0);
         if (ng >= g[k2]) continue;
         g[k2] = ng;
         time[k2] = time[k] + m;

@@ -79,7 +79,9 @@ export interface WarbandData {
   taken: Record<string, { men: number; who: string[] }>;
   camp?: { key: string; spot: NonNullable<Camped['spot']> };
 }
-export interface Act { id: string; label: string; why: string | null; sure?: boolean }
+export interface Act { id: string; label: string; why: string | null; sure?: boolean   /** What those by say to it, before it is done. */
+  says?: string[];
+}
 export interface Section { title: string; lines: string[]; acts: Act[] }
 
 const NEAR_KM = 2.5;
@@ -431,7 +433,7 @@ export class Warband {
     b.food += this.heads() * W.FORAGE.days;
     this.moves(W.FORAGE.mood);
     if (place) s.law.deed({ id: place.id, name: place.name }, 'let soldiers loose on the country', W.FORAGE.regard, this.now);
-    s.company.mind.saw('crime');
+    s.did('crime');
     s.game.time += 8 * 3600;
     return 'They come back with geese, and a pig, and some turnips, and a clock. Nobody asks about the clock. Somebody will be going hungry, in the farms about, but it is not them.';
   }

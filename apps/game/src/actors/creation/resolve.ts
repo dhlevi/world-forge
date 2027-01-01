@@ -59,6 +59,8 @@ export interface Choices {
   start?: string;
   /** How the game begins (a starting scenario: actors/creation/scenarios.ts); arriving in town if none. */
   scenario?: string;
+  /** The conscience one sets out with (rules/values.ts; as most people's if none). */
+  conscience?: 'tender' | 'usual' | 'hard' | 'none';
   /** The season the game begins in (spring if none). */
   season?: 'spring' | 'summer' | 'autumn' | 'winter';
   /** Cards redrawn (each costs a little luck). */
@@ -147,6 +149,7 @@ export interface Resolved {
   /** The starting scenarios offered (by the home), and the one chosen. */
   scenarios: Scenario[];
   scenario: Scenario;
+  conscience?: 'tender' | 'usual' | 'hard' | 'none';
   /** The season the game begins in, if chosen. */
   season?: 'spring' | 'summer' | 'autumn' | 'winter';
 }
@@ -659,7 +662,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
     ...hooksFor(ch, ties, omen ? (omen.draw.reversed ? omen.card.omenDown : omen.card.omenUp) : undefined, home.name),
     scenarios: scenariosFor(!!home.coastal, !!home.deep, lastTrack === 'military'),
     scenario: scenariosFor(!!home.coastal, !!home.deep, lastTrack === 'military').find((x) => x.id === ch.scenario) ?? SCENARIOS[0],
-    ...(ch.season ? { season: ch.season } : {}),
+    ...(ch.season ? { season: ch.season } : {}), ...(ch.conscience ? { conscience: ch.conscience } : {}),
   };
 }
 
@@ -773,7 +776,7 @@ export function buildActor(r: Resolved): Actor {
   actor.add(new History({
     lines: r.biography.map((b) => ({ ...b })),
     spread: r.cards.map((c) => ({ position: c.draw.position, card: c.card.name, reversed: c.draw.reversed })),
-    ranks: { ...r.ranks }, ties: r.ties.map((t) => ({ ...t })), omen: r.omen, start: { ...r.begin }, scenario: r.scenario.id, ...(r.season ? { season: r.season } : {}),
+    ranks: { ...r.ranks }, ties: r.ties.map((t) => ({ ...t })), omen: r.omen, start: { ...r.begin }, scenario: r.scenario.id, ...(r.season ? { season: r.season } : {}), ...(r.conscience ? { conscience: r.conscience } : {}),
   }));
   actor.add(new Knowledge(JSON.parse(JSON.stringify(r.knowledge))));
   return actor;

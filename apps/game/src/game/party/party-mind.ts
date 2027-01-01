@@ -19,9 +19,10 @@ import { Health } from '../../actors/health';
 import { friendDays, hiresAt, seeksAt, type Hires, homeDays, SETTLE_KM, settlesChance, SORTS, type HireSort, type Sort, type Terms } from '../../rules/party';
 import { FAMISHED, HUNGRY } from '../../rules/party-keep';
 import {
-  bondWords, CARES, COLD, CROWD, firstLiking, FRIENDS, GRIEF_HALF, GRUDGE, HALE, HATRED, LEANS, moodOf, QUARRELS, SEEN_WORDS, SOUR_LEAVES, SOUR_SAYS, TALES, THINKS, TRADE_LEANS, WARM,
-  type Mood, type Seen,
+  bondWords, careFor, CARES, caresBy, COLD, CROWD, firstLiking, FRIENDS, GRIEF_HALF, GRUDGE, HALE, HATRED, LEANS, moodOf, QUARRELS, SEEN_WORDS, SOUR_LEAVES, SOUR_SAYS, TALES, TASTES, THINKS, TRADE_LEANS, WARM,
+  type Mood,
 } from '../../rules/party-mind';
+import * as V from '../../rules/values';
 import type { PlacedPerson, SiteInfo, SitePlace } from '../../worker/protocol';
 import { background } from '../../app/errors';
 import { TILE_M } from '@worldforge/core/local/chunk';
@@ -58,6 +59,8 @@ export interface Former {
   /** As they were: their wounds, and what they carry. */
   actor?: ActorData;
   cares?: string[];
+  /** How the road changed them. */
+  drift?: Partial<V.Values>;
   told?: number;
 }
 export interface MindSave {
@@ -89,17 +92,37 @@ export class PartyMind {
 
   // ---- What they care about -------------------------------------------------------------------------
 
-  /** The two or three things one cares for, by their nature and trade: the same always. */
+  /** What one holds to (rules/values.ts), as the road has left them. */
+  values(c: Companion): V.Values {
+    return V.valuesOf(c.p, c.drift);
+  }
+  /** The two to four things one cares for: what they hold to, and their tastes, by their nature and trade. */
   cares(c: Companion): string[] {
-    const r = mulberry32(hashString(`${c.p.id}#cares`)), out: string[] = [];
-    const add = (id: string) => {
-      if (!out.includes(id) && out.length < 3) out.push(id);
+    const r = mulberry32(hashString(`${c.p.id}#cares`)), out = caresBy(this.values(c)).slice(0, 3);
+    const add = (id: string, most: number) => {
+      if (!out.includes(id) && out.length < most) out.push(id);
     };
-    for (const t of c.p.traits) for (const id of (LEANS[t] ?? []).slice(0, 1)) add(id);
-    for (const [re, ids] of TRADE_LEANS) if (re.test(c.p.trade.toLowerCase())) add(ids[Math.floor(r() * ids.length)]);
-    const all = Object.keys(CARES);
-    while (out.length < 2) add(all[Math.floor(r() * all.length)]);
+    for (const t of c.p.traits) for (const id of (LEANS[t] ?? []).slice(0, 1)) add(id, 4);
+    for (const [re, ids] of TRADE_LEANS) if (re.test(c.p.trade.toLowerCase())) add(ids[Math.floor(r() * ids.length)], 4);
+    while (out.length < 2) add(TASTES[Math.floor(r() * TASTES.length)], 2);
     return out;
+  }
+  /** What one makes of a deed, and what they care for that it touches most. */
+  feels(c: Companion, what: V.Seen, k = 1): { v: number; by: string | null } {
+    const own = this.values(c), m = V.feeling(own, what, k);
+    let taste = 0, by = '';
+    for (const id of this.cares(c)) {
+      const x = (CARES[id].by[what] ?? 0) * k;
+      if (Math.abs(x) > Math.abs(taste)) [taste, by] = [x, id];
+    }
+    return { v: m.v + taste, by: Math.abs(taste) > Math.abs(m.v) ? by : m.by && careFor(own, m.by) };
+  }
+  private by(): Companion[] {
+    const s = this.s;
+    return this.party.following().filter((c) => {
+      const r = s.people.person(c.p.id);
+      return s.state.mode !== 'local' || (!!r?.present && r.z === this.g.z && cheb(r, this.g.px, this.g.py) <= 25);
+    });
   }
   known(c: Companion): string[] {
     return this.cares(c).filter((id) => c.cares?.includes(id));
@@ -113,28 +136,86 @@ export class PartyMind {
   }
 
   /** Something the wanderer has done, or that has befallen them all: each who cares is moved by it. */
-  saw(what: Seen, k = 1): void {
+  saw(what: V.Seen, k = 1): void {
     const now = this.g.time, s = this.s;
-    for (const c of this.party.following()) {
-      const r = s.people.person(c.p.id);
-      if (s.state.mode === 'local' && !(r?.present && r.z === this.g.z && cheb(r, this.g.px, this.g.py) <= 25)) continue;
+    for (const c of this.by()) {
       const key = `${c.p.id}#${what}`;
       if (now - (this.felt.get(key) ?? -1e9) < 6 * 3600) continue;
-      let v = 0, by = '';
-      for (const id of this.cares(c)) {
-        const x = (CARES[id].by[what] ?? 0) * k;
-        if (Math.abs(x) > Math.abs(v)) [v, by] = [x, id];
-      }
-      if (!v) continue;
+      const { v, by } = this.feels(c, what, k);
+      if (Math.abs(v) < 1) continue;
       this.felt.set(key, now);
-      s.people.opinions.add(c.p.id, c.p.name, SEEN_WORDS[what], v, now, v < 0 ? 25 : 18);
+      const regard = s.people.opinions.of(c.p.id, now);
+      s.people.opinions.add(c.p.id, c.p.name, SEEN_WORDS[what], Math.max(-30, Math.min(20, v)), now, v < 0 ? 25 : 18);
       // How they take it shows what they care for.
-      const fresh = Math.abs(v) >= 3 ? this.learn(c, by) : null;
-      if (Math.abs(v) >= 4 || fresh) {
+      const fresh = by && Math.abs(v) >= 3 ? this.learn(c, by) : null;
+      if (v <= this.line(c)) this.crossed(c, what, v);
+      else if (Math.abs(v) >= 4 || fresh) {
         const line = v >= 8 ? 'grips your shoulder, and says nothing' : v > 0 ? 'nods to you, well pleased' : v > -8 ? 'looks away from you' : 'stares at you as at a stranger';
-        this.g.say(`${c.p.given} ${line}.${fresh ? ` (${c.p.female ? 'She' : 'He'} cares for ${CARES[fresh].name}.)` : ''}`);
+        this.g.say(`${c.p.given} ${line}.`);
       }
+      if (fresh) this.g.say(`(${c.p.given} cares for ${CARES[fresh].name}.)`);
+      for (const [id, n] of V.movedBy(what, k)) this.moves(c, id, n * V.swayed(regard));
     }
+  }
+  private warned(c: Companion): boolean {
+    return c.line !== undefined && this.g.time - c.line < V.LINE_DAYS * DAY;
+  }
+  /** How ill thought of a deed must be to be over their line: less, for one who has said so already, and meant it. */
+  private line(c: Companion): number {
+    return this.warned(c) ? V.LINE * 0.75 : V.LINE;
+  }
+  /** Something done that one will not be by for: said once; and the next time, or if it is bad enough, they go. */
+  private crossed(c: Companion, what: V.Seen, v: number): void {
+    const now = this.g.time, again = this.warned(c);
+    c.line = now;
+    if (v > V.PAST && !again) return this.g.say(`${c.p.given} stands in front of you until you look up. "Once," ${c.p.female ? 'she' : 'he'} says. "I have seen it once. If I see it again, I go."`);
+    if (this.party.walksOut(c, `you ${SEEN_WORDS[what]}`)) this.g.say(`${c.p.given} puts down what ${c.p.female ? 'she' : 'he'} was carrying for you, quite carefully, and walks away. ${c.p.female ? 'She' : 'He'} does not look round.`);
+    else this.g.say(`${c.p.given}: "Not here. I will not leave you here. But at the next place with a door in it, I go, and do not ask me to stay."`);
+  }
+  /** What those by would say to a thing not yet done (game/story/reign.ts, screens/mercy.ts). */
+  objects(what: V.Seen, k = 1): string[] {
+    return this.by().flatMap((c) => {
+      const v = this.feels(c, what, k).v;
+      return v <= V.PAST || (v <= this.line(c) && this.warned(c)) ? [`${c.p.given}: "No. If you do that, you do it without me, and everything after it."`]
+        : v <= V.LINE ? [`${c.p.given}: "Do not. I am asking you."`] : v <= -7 ? [`${c.p.given} does not like it.`]
+          : v >= V.KEEN && what !== 'mercy' ? [`${c.p.given} ${what === 'burning' ? 'has found a torch already' : 'has no objection at all'}.`] : [];
+    });
+  }
+
+  // ---- What the road does to them -------------------------------------------------------------------
+
+  /** One moved a little, for a value or against it; and when it makes a difference to what they care for, it shows. */
+  private moves(c: Companion, id: V.Value, n: number): void {
+    const was = caresBy(this.values(c)), d = (c.drift ??= {});
+    d[id] = Math.max(-V.MOVED_MOST, Math.min(V.MOVED_MOST, (d[id] ?? 0) + n));
+    const now = caresBy(this.values(c)), lost = was.find((x) => !now.includes(x)), got = now.find((x) => !was.includes(x));
+    if (lost) this.g.say(`${c.p.given} did not say anything this time. ${c.p.female ? 'She' : 'He'} used to. (${c.p.female ? 'She' : 'He'} no longer cares so much for ${CARES[lost].name}.)`);
+    else if (got) {
+      this.learn(c, got);
+      this.g.say(`There is something different about ${c.p.given}. (${c.p.female ? 'She' : 'He'} has come to care for ${CARES[got].name}.)`);
+    }
+  }
+  /** Talked to about right and wrong: what may be said to them. */
+  argues(c: Companion): { id: string; label: string; why: string | null }[] {
+    const v = this.values(c);
+    return V.ARGUE.flatMap((a) => [...(v[a.value] < 80 ? [{ id: `party:sway:${a.value}:up`, label: `"${a.up}"`, why: null }] : []), ...(v[a.value] > -60 ? [{ id: `party:sway:${a.value}:down`, label: `"${a.down}"`, why: null }] : [])]);
+  }
+  whyNotArgue(c: Companion): string | null {
+    return this.g.time - (c.argued ?? -1e9) < V.ARGUES.days * DAY ? 'You have said enough about it for now.' : this.s.people.opinions.of(c.p.id, this.g.time) < 0 ? 'They would not hear it from you.' : null;
+  }
+  /** One thing said, for a value or against it (Persuasion): the further it is from what they hold to, the harder. */
+  sway(c: Companion, id: V.Value, up: boolean): string {
+    const a = this.s.player, now = this.g.time, v = this.values(c)[id];
+    if (!a) return '';
+    c.argued = now;
+    const r = check(a, 'persuasion', { difficulty: DC.easy + Math.round(Math.max(0, up ? -v : v) / 3), now });
+    if (r.grade === 'fumble') {
+      this.s.people.opinions.add(c.p.id, c.p.name, 'preached at me', -4, now, 10);
+      return 'Is that what you think of me?';
+    }
+    if (!r.ok) return 'If you say so.';
+    this.moves(c, id, (up ? 1 : -1) * (r.grade === 'fine' ? V.ARGUES.fine : V.ARGUES.good));
+    return r.grade === 'fine' ? 'I had not looked at it that way. I am going to have to think, now, and I was tired already.' : 'Maybe. I will turn it over.';
   }
 
   // ---- Between themselves ---------------------------------------------------------------------------
@@ -383,7 +464,7 @@ export class PartyMind {
   /** One has gone their own way: kept in mind, and to be found where they were hired. */
   parted(c: Companion, why: string, actor?: ActorData, at?: { x: number; y: number }): void {
     const now = this.g.time, hired = c.sort in SORTS;
-    const f: Former = { p: c.p, sort: c.sort, terms: c.terms, t: now, days: Math.max(1, Math.round((now - c.since) / DAY)), why, ...(hired ? (c.from ? { site: c.from } : {}) : { site: this.homeOf(c.p) }), ...(actor ? { actor } : {}), ...(c.cares ? { cares: c.cares } : {}) };
+    const f: Former = { p: c.p, sort: c.sort, terms: c.terms, t: now, days: Math.max(1, Math.round((now - c.since) / DAY)), why, ...(hired ? (c.from ? { site: c.from } : {}) : { site: this.homeOf(c.p) }), ...(actor ? { actor } : {}), ...(c.cares ? { cares: c.cares } : {}), ...(c.drift ? { drift: c.drift } : {}) };
     this.former = [f, ...this.former.filter((x) => x.p.id !== c.p.id)].slice(0, KEPT);
     this.asWere.delete(c.p.id);
     if (hired && f.site) this.goesHome(f, at);

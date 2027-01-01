@@ -20,7 +20,7 @@ import { cap, cheb, DAY, kmBetween } from '../../util';
 import type { PlacedPerson } from '../../worker/protocol';
 import { isWatch } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
-import { someone } from '../quests/deeds';
+import { someone, siteRole } from '../quests/deeds';
 import type { Quest, RoleRef } from '../quests/model';
 import { TEMPLATE_BY_ID } from '../quests/templates';
 import { fill, moneyWords } from '../quests/words';
@@ -268,7 +268,7 @@ export class Service {
     m.serve = { trust: back ? Math.min(10, back.trust) : 0, since: this.now, top: 0, did: back?.did ?? 0, free: this.now, paid: this.now, seen: back?.seen ?? 0, ...(back?.named ? { named: true } : {}) };
     m.known = true;
     this.s.game.say(`You serve ${m.who.name}, called ${m.who.by}, as a hired sword. (Journal, Great foes.)`);
-    this.s.company.mind.saw('crime');
+    this.s.did('crime');
     return c.id === 'seat' ? 'Everyone who comes here can hold a spear. I want to see if you can hold your tongue. We will start with something small.' : `Can you count? Good. The last one could not. You are paid when a thing is done, and not before. ${cap(m.who.by)} does not need to know your name yet.`;
   }
 
@@ -292,14 +292,13 @@ export class Service {
     const list = Object.entries(WORK).filter(([, x]) => k >= x.rank && m.step >= x.steps[0] && m.step <= x.steps[1]).map(([id]) => ({ id, u: r() * (id === v.last ? 0.3 : 1) + (id === 'sv_gate' ? 1 : 0) })).sort((a, b) => b.u - a.u);
     // (The next best, for one who asked for something else.)
     const from = n ? [...list.slice(n), ...list.slice(0, n)] : list;
-    const site = (t: { id: string; name: string; lon: number; lat: number }): RoleRef => ({ kind: 'site', id: t.id, name: t.name, siteId: t.id, siteName: t.name, lon: t.lon, lat: t.lat });
     const pick = <T>(xs: T[]): T | undefined => xs[Math.floor(r() * xs.length)];
     const village = pick(s.menaces.villages(m).slice(0, 5)), far = pick(country.towns.filter((t) => t.id !== m.town.id && /town|city/.test(t.tier) && t.km <= 70)) ?? pick(country.towns.filter((t) => t.id !== village?.id)) ?? village;
     const giver: RoleRef = { kind: 'person', id: c.who.id, name: c.id === 'seat' ? 'outlaw chief' : 'outlaw captain', given: c.who.given, means: 'middling', siteId: null, siteName: c.name, lon: c.lon, lat: c.lat };
     const w = s.menaces.words(m);
     for (const { id } of from) {
       const to = id === 'sv_gate' || (id === 'sv_hunter' && !s.menaces.won(m)) ? m.town : far;
-      const roles = { ...(village ? { village: site(village) } : {}), ...(to ? { to: site(to) } : {}) };
+      const roles = { ...(village ? { village: siteRole(village) } : {}), ...(to ? { to: siteRole(to) } : {}) };
       const q = s.quests.make(TEMPLATE_BY_ID.get(id)!, giver, country, hashString(`${m.id}#${id}#${v.did}#${n}`), { lon: c.lon, lat: c.lat }, { roles, words: { menace: m.id, foe: m.who.name, foeTown: m.town.name, by: m.who.by, he: w.he, his: w.his, him: w.him, He: w.He } });
       if (!q) continue;
       q.reward.copper = Math.round(q.reward.copper * (1 + 0.25 * k));
@@ -323,7 +322,7 @@ export class Service {
         m.told = true;
       } else if (q.template === 'sv_gate') m.trap = true;
       s.law.deed({ id: place.id, name: place.name }, 'came as an enemy, and was not one', 25, this.now);
-      s.company.mind.saw('mercy');
+      s.did('mercy');
     }
     if (any(CAUGHT)) {
       s.game.say(`${cap(w.by)} hears what you did, and what you did not. It costs you.`);
@@ -337,8 +336,8 @@ export class Service {
       m.strength = Math.min(100, m.strength + x.strength * (ways.includes('short') ? 0.5 : 1));
       if (q.template === 'sv_tithe' || q.template === 'sv_talker') {
         if (place) s.law.deed({ id: place.id, name: place.name }, `came for ${w.by}`, ways.includes('short') ? -8 : -25, this.now);
-        s.company.mind.saw(ways.includes('short') ? 'crime' : 'cruelty');
-      } else s.company.mind.saw('crime');
+        s.did(ways.includes('short') ? 'crime' : 'cruelty');
+      } else s.did('crime');
       if (q.template === 'sv_hunter') {
         m.tryAt = Math.max(m.tryAt === Infinity ? 0 : m.tryAt, this.now) + 14 * DAY;
         for (const j of [...s.rivals.d.jobs]) if (j.menace === m.id && !j.mine && j.state !== 'over') s.rivals.drop(j);
@@ -472,7 +471,7 @@ export class Service {
     s.player.changed();
     const ok = check(s.player, 'sleight', { difficulty: 45, now: this.now }).ok;
     s.reputation.deed('villainy', 6, ok ? 0 : 2);
-    s.company.mind.saw('murder', 0.5);
+    s.did('murder', 0.5);
     if (!ok) {
       this.over(m, 'betrayed', 'He watches your hands, and then he looks at the bottle in one of them.');
       return 'What is that? WHAT IS THAT?';

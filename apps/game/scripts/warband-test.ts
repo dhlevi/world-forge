@@ -43,7 +43,7 @@ const land = async () => {
     s.game.updateHud();
   }
   s.campaigns.run();
-  s.loadAround = async () => {};
+  s.loadAround = async () => true;
   s.campaigns.d.news = [];
   fed(s);
   return s;
@@ -188,7 +188,10 @@ console.log('hired out');
   const sgt = [...s.people.everyone()].find((r) => r.p.id.startsWith(`army:${a.id}:sergeant`))!, o = v0.options(sgt).filter((x) => /company/.test(x.id));
   ok(o.length === 3 && o.every((x) => !x.why) && !!v0.options(sgt).find((x) => x.id === 'so:join')?.why, o[0]?.label ?? 'no offer');
   const t = v0.choose(sgt, 'so:company:30');
-  ok(v0.d.v?.band === true && w.army()?.id === a.id, t);
+  ok((v0.d.v as unknown as { band?: boolean } | null)?.band === true && w.army()?.id === a.id, t);
+  let opened = 0;
+  s.host.warband = () => void opened++;
+  ok(v0.options(sgt).some((x) => x.id === 'so:band') && v0.choose(sgt, 'so:band') === 'They are where you left them.' && opened === 1, 'their window can be asked for in the camp');
   s.game.time += 7 * DAY;
   ok(Math.abs(v0.owed() - w.price()) < 3, `a week of it is ${w.price()}`);
   s.game.time -= 7 * DAY;

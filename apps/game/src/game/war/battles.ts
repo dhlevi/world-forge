@@ -293,7 +293,7 @@ export class Battles {
   private wound(risk: number, g: Grade): void {
     const sev = Math.round(risk * B.HURT[g]);
     if (sev < 1) return;
-    this.s.player?.get(Health)?.hurt({ kind: g === 'fumble' ? 'bruise' : 'cut', sev, region: (['torso', 'arm.l', 'leg.r', 'head'] as const)[(this.b!.turn + sev) % 4], cause: 'the battle', now: this.now });
+    this.s.player?.get(Health)?.hurt({ kind: g === 'fumble' ? 'bruise' : 'cut', sev, region: (['torso', 'arms', 'legs', 'head'] as const)[(this.b!.turn + sev) % 4], cause: 'the battle', now: this.now });
     this.s.player?.changed();
   }
   private next(): void {
@@ -510,12 +510,12 @@ export class Battles {
       for (const d of ['ring', 'trinket']) if (r() < 0.6) s.player?.get(Inventory)?.stow(makeItem(d));
       s.law.deed(town, 'was one of those who sacked it', -40, this.now);
       s.reputation.deed('villainy', 5, 3, s.reputation.scopeOf(town.id));
-      s.company.mind.saw('cruelty');
+      s.did('cruelty');
       b.log.push(`${cap(moneyWords(got))}, and some things that were on a shelf. There was a child's shoe on it too. You left that.`);
     } else if (id === 'spare') {
       s.law.deed(town, 'kept them from a door when it was sacked', 35, this.now);
       s.reputation.deed('hero', 6, 3, s.reputation.scopeOf(town.id));
-      s.company.mind.saw('mercy');
+      s.did('mercy');
       s.soldiering.credit(0, -3);
       b.log.push('They come up, and look, and call you something, and go on to the next. You stand there for two days. You never find out who is in it.');
     } else b.log.push('There is a wall with some sun on it. You can hear it from there, but not the words.');

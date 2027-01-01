@@ -24,6 +24,7 @@ import {
   askable, CONTRACT_DAYS, DEBT_DAYS, GOODS_SHARE, hiresAt, IN_HAND, LATE_GRUMBLE, LATE_LEAVE, leads, mostFor, owedBy, PAY_DAYS, QUIVER, shares, SORTS, WAIT_DAYS, wageBase, wageOn, whyNotCome,
   type HireSort, type Order, type Sort, type Terms,
 } from '../../rules/party';
+import type { Value, Values } from '../../rules/values';
 import { cap, cheb, DAY } from '../../util';
 import { lookFor } from '../../worker/people';
 import type { PlacedPerson, SiteInfo, SitePlace } from '../../worker/protocol';
@@ -76,6 +77,11 @@ export interface Companion extends Follower {
   sickTold?: number;
   /** What is learnt of what they care for; gone sour, and told; grief; a quarrel; where they were hired; and when last asked, or sat with (days; game/party/party-mind.ts). */
   cares?: string[];
+  /** How the road has changed what they hold to; when a line of theirs was last crossed; when last talked to about right and wrong, and whether it is being talked of (rules/values.ts). */
+  drift?: Partial<Values>;
+  line?: number;
+  argued?: number;
+  arguing?: boolean;
   sour?: { t: number; told?: boolean };
   grief?: { who: string; t: number; v: number };
   quarrel?: { id: string; name: string; t: number };
@@ -264,7 +270,7 @@ export class Party {
     const body = a.get(Health);
     if (body && was && now > body.time) body.advance(Math.min(60 * DAY, now - body.time), {}, now);
     this.taken.add(x.p.id);
-    this.join({ p: x.p, sort: x.sort, terms, wage, paidTo: now + IN_HAND * DAY, payAt: now + (IN_HAND + PAY_DAYS) * DAY, until: now + days * DAY, since: now, mode: 'follow', travelling: true, ...(from ? { from: { id: from.id, name: from.name, lon: from.lon, lat: from.lat, ...(from.place ? { place: from.place, placeName: from.placeName } : {}) } } : {}), ...(was?.cares ? { cares: was.cares } : {}) }, a);
+    this.join({ p: x.p, sort: x.sort, terms, wage, paidTo: now + IN_HAND * DAY, payAt: now + (IN_HAND + PAY_DAYS) * DAY, until: now + days * DAY, since: now, mode: 'follow', travelling: true, ...(from ? { from: { id: from.id, name: from.name, lon: from.lon, lat: from.lat, ...(from.place ? { place: from.place, placeName: from.placeName } : {}) } } : {}), ...(was?.cares ? { cares: was.cares } : {}), ...(was?.drift ? { drift: was.drift } : {}) }, a);
     this.s.player?.changed();
     if (was) return `Back again, are we? Well. I had nothing better to do.`;
     return terms === 'share' ? 'An equal share, then. Let us go and find it.' : `Done. ${inHand ? `${cap(moneyText(inHand))} in hand, and the rest by the week.` : ''}`.trim();
@@ -339,7 +345,8 @@ export class Party {
   /** What can be asked of one in talk (game/town/conversation.ts). */
   options(r: Resident, regard: number): { id: string; label: string; why: string | null }[] {
     const c = this.of(r.p.id);
-    if (c) return [{ id: 'party:mind', label: 'How is it with you?', why: null }, { id: 'party:cares', label: 'What matters to you?', why: null }, ...this.cause.options(c), ...this.orders(c).map((o) => ({ ...o, id: `party:${o.id}` }))];
+    if (c?.arguing) return [...this.mind.argues(c), { id: 'party:enough', label: 'Never mind.', why: null }];
+    if (c) return [{ id: 'party:mind', label: 'How is it with you?', why: null }, { id: 'party:cares', label: 'What matters to you?', why: null }, { id: 'party:argue', label: 'Talk to them about right and wrong. (Persuasion)', why: this.mind.whyNotArgue(c) }, ...this.cause.options(c), ...this.orders(c).map((o) => ({ ...o, id: `party:${o.id}` }))];
     if (!this.s.state.content.companions || this.s.hands.has(r.p.id) || r.kept || r.p.template === 'bandit') return [];
     // One who owes the wanderer, or has asked something of them, may come for a time for that alone.
     if (whyNotCome(r.p, regard) && r.p.age >= 16 && !whyNotCome(r.p, 100)) {
@@ -355,6 +362,16 @@ export class Party {
     const o = this.options(r, regard).find((x) => x.id === id);
     if (!o || o.why) return 'Not now.';
     if (id === 'party:mind') return this.mind.tells(this.of(r.p.id)!);
+    if (id === 'party:argue' || id === 'party:enough') {
+      const c = this.of(r.p.id)!;
+      c.arguing = id === 'party:argue' || undefined;
+      return c.arguing ? 'Go on, then.' : 'As you like.';
+    }
+    if (id.startsWith('party:sway:')) {
+      const c = this.of(r.p.id)!, [, , value, way] = id.split(':');
+      c.arguing = undefined;
+      return this.mind.sway(c, value as Value, way === 'up');
+    }
     if (id === 'party:cares') return this.mind.confides(this.of(r.p.id)!);
     if (/^party:(wish|vow|novow)$/.test(id)) return this.cause.choose(this.of(r.p.id)!, id);
     if (!/^party:(ask|debt|cause)$/.test(id)) return this.order(this.of(r.p.id)!, id.slice('party:'.length));
@@ -738,6 +755,16 @@ export class Party {
     for (const o of this.list) this.s.people.opinions.add(o.p.id, o.p.name, `fell out with ${c.p.given}`, this.mind.bond(o, c) >= 30 ? -30 : -8, this.g.time, 45);
     this.g.say(`${c.p.given} is no companion of yours any more.`, undefined, 'hurt');
     this.shown();
+  }
+
+  /** One who will not be by for what was done: gone on the spot, unless it would be leaving the wanderer in danger; then at the next settlement. Whether they have gone. */
+  walksOut(c: Companion, why: string): boolean {
+    if (this.danger()) {
+      c.notice = 'line';
+      return false;
+    }
+    this.leave(c, why);
+    return true;
   }
 
   /** One who ran when the wanderer fell, or died there (game/party/party-fate.ts, which tells of it). */

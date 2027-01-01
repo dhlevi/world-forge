@@ -9,7 +9,7 @@ const st = screen.state;
 const s = screen.play.session;
 const view = computed(() => {
   void st.rev;
-  return { name: s.fights.foeName({ kind: 'person', r: screen.r }), lines: s.fights.foeLines({ kind: 'person', r: screen.r }), options: screen.options() };
+  return { name: s.fights.foeName({ kind: 'person', r: screen.r }), lines: s.fights.foeLines({ kind: 'person', r: screen.r }), options: screen.options(), says: s.company.mind.objects('cruelty') };
 });
 </script>
 
@@ -24,6 +24,7 @@ const view = computed(() => {
     <div class="acts">
       <button v-for="(o, i) in view.options" :key="o.act" :disabled="!!o.why" :title="o.why ?? ''" @click="screen.act(o.act)">{{ i + 1 }}. {{ o.label }}</button>
     </div>
+    <p v-for="(l, i) in view.says" :key="i" class="small">If you kill them: {{ l }}</p>
     <p v-if="st.message" class="msg">{{ st.message }}</p>
     <p class="dim small">What you do is seen by those about, and remembered. Robbing, binding or killing someone who is no robber is a crime.</p>
   </div>

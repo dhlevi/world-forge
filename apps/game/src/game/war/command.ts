@@ -153,7 +153,7 @@ export class Command {
         a.food = Math.min(60, a.food + W.STRIP.food);
         s.law.deed({ id: m.id, name: m.name }, 'had the country stripped bare', W.STRIP.regard, this.now);
         s.reputation.deed('villainy', 4, 4, s.reputation.scopeOf(m.id));
-        s.company.mind.saw('cruelty');
+        s.did('cruelty');
         return 'It takes two days. There are carts of it, and a long way behind the carts there are people, walking, not very fast, and not saying anything.';
       }
     }

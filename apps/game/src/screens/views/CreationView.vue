@@ -18,6 +18,7 @@ import { portraitOf } from '../../game/draw/portrait';
 import { tieCards } from '../../game/town/person-card';
 import Portrait from '../../components/Portrait.vue';
 import PeopleList from '../../components/PeopleList.vue';
+import { TEMPERS } from '../../rules/values';
 
 const props = defineProps<{ screen: CreationScreen }>();
 const screen = props.screen;
@@ -269,6 +270,13 @@ function onMother(e: Event): void {
           <div class="cc-starts">
             <button v-for="sc in res.scenarios" :key="sc.id" :class="{ on: res.scenario.id === sc.id }" :title="sc.about" @click="screen.setScenario(sc.id)">
               <b>{{ sc.label }}</b><span class="dim">{{ sc.about }}</span>
+            </button>
+          </div>
+          <h4>Your conscience</h4>
+          <p class="dim">It never stops you. It tells you what your character makes of what you do, and it changes with what you do.</p>
+          <div class="cc-starts">
+            <button v-for="x in TEMPERS" :key="x.id" :class="{ on: (res.conscience ?? 'usual') === x.id }" :title="x.about" @click="screen.setConscience(x.id)">
+              <b>{{ x.name }}</b><span class="dim">{{ x.about }}</span>
             </button>
           </div>
           <h4>The season it begins in</h4>

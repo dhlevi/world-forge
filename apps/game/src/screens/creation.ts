@@ -17,6 +17,7 @@ import { TRAIT_SPREAD } from '../actors/data/traits';
 import CreationView from './views/CreationView.vue';
 import { PersonScreen } from './person';
 import type { PersonCard } from '../game/town/person-card';
+import type { Temper } from '../rules/values';
 import { STEPS, type StepId } from './creation-steps';
 
 export type { StepId };
@@ -249,6 +250,12 @@ export class CreationScreen extends Screen {
   setScenario(id: string): void {
     const ch = this.state.choices;
     if (ch) this.state.choices = { ...ch, scenario: id };
+  }
+
+  /** Chooses the conscience they set out with (rules/values.ts). */
+  setConscience(id: Temper): void {
+    const ch = this.state.choices;
+    if (ch) this.state.choices = { ...ch, conscience: id };
   }
 
   /** Chooses the season the game begins in. */

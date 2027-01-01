@@ -112,6 +112,7 @@ export class PartyCause {
         else if (!q || q.state !== 'active') {
           c.wish.state = 'failed';
           s.people.opinions.add(c.p.id, c.p.name, 'broke your word to me', -25, now, 60);
+          s.did('betrayal', 0.5);
           g.say(`${c.p.given} says nothing about it. That is how you know.`);
         }
       }
@@ -132,6 +133,7 @@ export class PartyCause {
     c.wish = { ...c.wish!, state: 'done' };
     c.sworn = true;
     s.people.opinions.add(c.p.id, c.p.name, 'kept your word, when it mattered', 35, now, 365);
+    s.did('kept');
     // What it woke in them.
     c.p.skill = Math.min(80, (c.p.skill ?? 15) + 6);
     if (c.sort in SORTS) {

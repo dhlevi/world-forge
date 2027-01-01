@@ -151,7 +151,7 @@ export class Sieges {
       p.changed();
       sg.stores += B.DOES.give.stores! * (n > 3 ? 2 : 1);
       s.law.deed(town, 'gave bread in the siege', 6 + n, this.now);
-      s.company.mind.saw('mercy');
+      s.did('mercy');
       this.stood(town.id, t.merit + n);
       return t.good;
     }

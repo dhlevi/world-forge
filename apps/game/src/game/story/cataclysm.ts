@@ -526,7 +526,7 @@ export class Cataclysms {
       s.law.deed({ id: c.town.id, name: c.town.name }, `ended ${c.name}`, 100, t);
       s.reputation.deed('hero', 40, 12, s.reputation.scopeOf(c.town.id), undefined, `ended ${c.name}`);
       s.reputation.deed('hero', 30, 12);
-      s.company.mind.saw('victory', 2);
+      s.did('victory', 2);
     }
     for (const q of s.quests.active()) if (q.words.menace === c.id && how !== 'you') s.quests.close(q, 'overtaken', `${c.name} is over`);
     if (c.known && how === 'other') s.game.say(this.ending(c));

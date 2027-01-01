@@ -20,6 +20,7 @@ import { armsOf } from '../../rules/combat';
 import { callName, fullName, healthOf, isWatch, plunder, type Mercy } from '../../world/folk-fight';
 import { CRIME_WORDS, ESCAPE_DAYS, harshness, type CrimeKind } from '../../world/law';
 import { spellbound, type Resident } from '../../world/population';
+import { looksAway, minds, valuesOf, type Seen } from '../../rules/values';
 import { cap, chebXY } from '../../util';
 import { takenByBailiffs } from '../events/homestead';
 import { WARDEN_FINE } from '../events/wayfarers';
@@ -36,7 +37,10 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Partial<Pick<PlaySession, 'fey'>> & Pick<PlaySession, 'service' | 'soldiering' | 'battles' | 'warband' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Partial<Pick<PlaySession, 'fey'>> & Pick<PlaySession, 'service' | 'did' | 'soldiering' | 'battles' | 'warband' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+
+/** Crimes with nobody hurt: those who do not love the law let them go by. */
+const BLOODLESS = new Set<CrimeKind>(['theft', 'burglary', 'trespass', 'smuggling']);
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -162,7 +166,7 @@ export class Justice {
         this.s.people.opinions.add(r.p.id, r.p.name, 'spared me', 15, g.time, 30, false);
         this.s.strife.flee(r, g, false);
         this.s.reputation.deed('hero', 1, this.witnesses(r).length);
-        this.s.company.mind.saw('mercy');
+        this.s.did('mercy');
         text = `You let ${name} go, and ${r.p.female ? 'she' : 'he'} makes off.`;
         break;
       case 'rob': {
@@ -217,7 +221,7 @@ export class Justice {
       case 'kill':
         healthOf(r, g.time).die(`killed by the wanderer as ${r.p.female ? 'she' : 'he'} lay helpless`);
         r.harmedBy = 'player';
-        this.s.company.mind.saw('cruelty');
+        this.s.did('cruelty');
         g.time += 5;
         this.personDied(r, `You kill ${name} where ${r.p.female ? 'she' : 'he'} lies.`);
         if (r.p.template === 'bandit' && this.witnesses(r).length) this.s.law.deed(this.settlement(), 'killed a prisoner', -8, g.time);
@@ -286,8 +290,8 @@ export class Justice {
    */
   burglary(what: string): number {
     const g = this.s.game, place = this.settlement();
-    const seen = this.seers(g.px, g.py, g.z);
-    for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you ${what}`, -25, g.time, 60, false);
+    const seen = this.tellers(this.seers(g.px, g.py, g.z));
+    for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you ${what}`, -25 * minds(valuesOf(w.p), 'theft'), g.time, 60, false);
     if (!place) {
       this.s.law.onCrime('burglary', seen.length);
       return seen.length;
@@ -322,8 +326,8 @@ export class Justice {
    */
   theftFrom(household: string, value: number, what: string, folk: Resident[]): number {
     const g = this.s.game, place = this.settlement();
-    const seen = this.seers(g.px, g.py, g.z);
-    for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you steal ${what}`, folk.includes(w) ? -40 : -25, g.time, 60, false);
+    const seen = this.tellers(this.seers(g.px, g.py, g.z), folk);
+    for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you steal ${what}`, folk.includes(w) ? -40 : -25 * minds(valuesOf(w.p), 'theft'), g.time, 60, false);
     const own = seen.find((w) => folk.includes(w));
     if (seen.length && folk[0]) this.s.factions.toward(folk[0], -8, 'theft');
     if (own) g.say(this.s.people.voice(own, 'Thief! Put that down! Thief!', cap(callName(own, this.s.people.opinions))));
@@ -334,6 +338,16 @@ export class Justice {
     }
     if (this.s.law.crime(place, 'theft', household, seen.length, g.time, value) && seen.length) this.callWatch(own ?? seen[0], 2);
     return seen.length;
+  }
+
+  /**
+   * Those of the ones who saw who will say so (rules/values.ts): one with no love for the law looks the other way, unless it is their own house,
+   * or they are of the watch. (Blood is another matter.)
+   */
+  private tellers(seen: Resident[], own: Resident[] = []): Resident[] {
+    const out = seen.filter((w) => own.includes(w) || isWatch(w) || !looksAway(valuesOf(w.p))), blind = seen.find((w) => !out.includes(w) && !this.s.company.has(w.p.id));
+    if (blind && !out.length) this.s.game.say(`${cap(callName(blind, this.s.people.opinions))} sees what you have done, and becomes very interested in the sky.`);
+    return out;
   }
 
   /** Whether nothing that blocks sight lies between two tiles on a floor. */
@@ -367,14 +381,14 @@ export class Justice {
    */
   crime(kind: CrimeKind, victim: Resident, value?: number): void {
     const g = this.s.game, place = this.settlement();
-    const seen = this.witnesses(victim);
+    const all = this.witnesses(victim), seen = BLOODLESS.has(kind) ? this.tellers(all) : all, deed: Seen = kind === 'murder' ? 'murder' : BLOODLESS.has(kind) ? 'theft' : 'crime';
     // In a beast's form (game/magic/shapes.ts) the law cannot know who did it: those about answer the beast, and no more.
     if (this.s.shapes.form()) {
       if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, true);
       return;
     }
     const victimTells = !healthOf(victim, g.time).dead;
-    for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
+    for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, (kind === 'murder' ? -50 : -25) * minds(valuesOf(w.p), deed), g.time, 60, false);
     // The victim's factions know of it (they live to tell, or their own find them): game/law/factions.ts.
     if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30, escape: 5, indecency: 2, evasion: 0, piracy: 25, outlawry: 10 }[kind] ?? 5), CRIME_WORDS[kind]);
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).

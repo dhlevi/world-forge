@@ -49,6 +49,8 @@ export interface HistoryData {
   scenario?: string;
   /** The season the game began in (game/weather/calendar.ts `StartSeason`; spring if none). */
   season?: 'spring' | 'summer' | 'autumn' | 'winter';
+  /** The conscience they set out with (rules/values.ts); as most people's if none. */
+  conscience?: 'tender' | 'usual' | 'hard' | 'none';
   /** Foes defeated in play, by kind (a beast's name, robbers, the watch...), for the character sheet (game/combat/fights.ts, `defeated`). */
   kills?: Record<string, number>;
 }

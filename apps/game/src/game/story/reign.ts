@@ -15,6 +15,7 @@ import { check } from '../../actors/checks';
 import { Identity, moneyText } from '../../actors/components';
 import { Inventory } from '../../actors/items/inventory';
 import * as R from '../../rules/reign';
+import { feeling, valuesOf, type Seen } from '../../rules/values';
 import { worth } from '../../rules/warband';
 import { cap, DAY, kmBetween, listAnd } from '../../util';
 import type { MarketNode, PlacedPerson } from '../../worker/protocol';
@@ -153,17 +154,33 @@ export class Reign {
     for (const o of s.warband.b?.officers ?? []) if (/captain|sergeant/.test(o.post) && !o.p.id.startsWith('bb:')) this.d.near.push({ id: o.p.id, name: o.p.name, v: R.TRUE.own });
     s.law.crime({ id: m.town.id, name: m.town.name }, 'outlawry', `the people about ${m.town.name}`, 3, this.now, 300);
     s.reputation.deed('villainy', 12, 5, s.reputation.scopeOf(m.town.id), undefined, `has men on the roads about ${m.town.name}`);
-    s.company.mind.saw('crime');
+    this.sits('extortion');
+  }
+  /** Something ordered: everybody who is by has a view of it (rules/values.ts), and so have those nearest. */
+  private sits(what: Seen, k = 1): void {
+    this.s.did(what, k);
+    for (const n of this.d.near) n.v = Math.max(0, Math.min(100, n.v + Math.max(-12, Math.min(6, this.makes(n, what, k) * 0.6))));
+  }
+  private makes(n: Near, what: Seen, k = 1): number {
+    const p = (this.s.warband.b?.officers ?? []).find((o) => o.p.id === n.id)?.p;
+    return p ? feeling(valuesOf(p), what, k).v : 0;
+  }
+  /** What is said, when one is about to. */
+  private warns(what: Seen, k = 1): string[] {
+    return [...this.s.company.mind.objects(what, k), ...this.d.near.filter((n) => this.makes(n, what, k) <= -9).map((n) => `${n.name} says: "They have children there." Then, after a while: "As you like."`)];
   }
 
   // ---- The window (screens/warband.ts) ----------------------------------------------------------------------------------
 
   sections(): Section[] {
-    const s = this.s, d = this.d, m = this.mine(), b = s.warband.own(), act = (id: string, label: string, why: string | null = null, sure = false): Act => ({ id: `reign:${id}`, label, why, ...(sure ? { sure } : {}) });
+    const s = this.s, d = this.d, m = this.mine(), b = s.warband.own(), act = (id: string, label: string, why: string | null = null, sure = false, deed?: Seen, k = 1): Act => {
+      const says = deed ? this.warns(deed, k) : [];
+      return { id: `reign:${id}`, label, why, ...(sure || says.length ? { sure: true } : {}), ...(says.length ? { says } : {}) };
+    };
     if (d.offer && this.now < d.offer.till) return [this.asks(d.offer)];
     if (!m) {
       const t = b && !this.busy() ? this.might() : undefined;
-      return t && b ? [{ title: 'Another way to live', lines: [`There are ${b.men} of them, and the roads about ${t.name} have a great deal of money going along them. Nobody who has begun on this has ever been let stop.`], acts: [act('begin', `Put them on the roads about ${t.name}, and take toll`, b.men < R.LEAST ? `It wants ${R.LEAST} at the least.` : !s.warband.near() ? 'They are not here.' : null, true)] }] : [];
+      return t && b ? [{ title: 'Another way to live', lines: [`There are ${b.men} of them, and the roads about ${t.name} have a great deal of money going along them. Nobody who has begun on this has ever been let stop.`], acts: [act('begin', `Put them on the roads about ${t.name}, and take toll`, b.men < R.LEAST ? `It wants ${R.LEAST} at the least.` : !s.warband.near() ? 'They are not here.' : null, true, 'extortion')] }] : [];
     }
     const t = this.town(m)!, near = s.warband.near() ? null : 'Your men are not here.', rest = this.now < d.rest ? 'They have only just come back. Tomorrow.' : null, left = s.menaces.villages(m).filter((v) => !d.paying.includes(v.id)).slice(0, 4), coin = this.inv?.money() ?? 0, out: Section[] = [], own = this.holds();
     const men = b?.men ?? 0, guard = R.watchOf(t.pop, t.tier, m.burnt.length + d.paying.length);
@@ -175,18 +192,18 @@ export class Reign {
       acts: [act('draw', `Take what is in the chest (${moneyText(Math.floor(d.chest))})`, d.chest < 1 ? 'There is nothing in it.' : near), act('quit', 'Be done with it, and let the roads go', near, true)],
     });
     if (!own) {
-      if (left.length) out.push({ title: 'The villages', lines: [`Nobody has been to ${listAnd(left.map((v) => v.name))}, yet.`], acts: left.flatMap((v) => [act(`tithe:${v.id}`, `${v.name}: take what they have`, near ?? rest), act(`shelter:${v.id}`, `${v.name}: let it pay, and be left alone`, near ?? rest), act(`burn:${v.id}`, `${v.name}: burn it`, near ?? rest, true)]) });
+      if (left.length) out.push({ title: 'The villages', lines: [`Nobody has been to ${listAnd(left.map((v) => v.name))}, yet.`], acts: left.flatMap((v) => [act(`tithe:${v.id}`, `${v.name}: take what they have`, near ?? rest, false, 'extortion'), act(`shelter:${v.id}`, `${v.name}: let it pay, and be left alone`, near ?? rest, false, 'extortion', 0.4), act(`burn:${v.id}`, `${v.name}: burn it`, near ?? rest, true, 'burning')]) });
       out.push({
         title: t.name, lines: [`There are some ${Math.round(guard / 5) * 5} who would stand on its walls, and ${men} of yours. ${d.gate ? 'There is a man at the north gate who has had your money. ' : ''}To go at it now would be ${this.odds(men, guard, !!d.gate)}.`],
         acts: [act('gate', `Find a man at the gate who can be bought (${moneyText(R.GATE.coin)}; Deception)`, d.gate ? 'You have one.' : coin < R.GATE.coin ? 'You have not the coin.' : near), act('march', `March on ${t.name}`, near ?? (s.battles.b ? 'Not now.' : null), true)],
       });
     } else out.push({
       title: `${t.name} is yours`, lines: [`The council has handed you the keys, on a cushion. They are all still holding the cushion. ${cap(s.campaigns.name(t.realm))} will send for its town, and will not send a letter.`],
-      acts: [act('loot', `Empty it, and be gone (some ${moneyText(R.lootOf(t.pop))})`, near, true), act('crown', 'Call it a realm, and yourself the head of it', near ?? (men < R.LEAST ? 'With so few it would be a joke, and a short one.' : null), true)],
+      acts: [act('loot', `Empty it, and be gone (some ${moneyText(R.lootOf(t.pop))})`, near, true, 'burning'), act('crown', 'Call it a realm, and yourself the head of it', near ?? (men < R.LEAST ? 'With so few it would be a joke, and a short one.' : null), true)],
     });
     if (d.near.length) out.push({
       title: 'Those nearest to you', lines: d.near.map((n) => `${n.name} ${R.trueWord(n.v)}.`),
-      acts: d.near.flatMap((n) => [act(`gift:${n.id}`, `Something for ${n.name.split(' ')[0]} (${moneyText(R.GIFT)})`, near ?? (coin < R.GIFT ? 'You have not the coin.' : null)), act(`rid:${n.id}`, `Be rid of ${n.name.split(' ')[0]}`, near, true)]),
+      acts: d.near.flatMap((n) => [act(`gift:${n.id}`, `Something for ${n.name.split(' ')[0]} (${moneyText(R.GIFT)})`, near ?? (coin < R.GIFT ? 'You have not the coin.' : null)), act(`rid:${n.id}`, `Be rid of ${n.name.split(' ')[0]}`, near, true, 'betrayal')]),
     });
     return out;
   }
@@ -258,7 +275,7 @@ export class Reign {
     s.warband.moves(known ? 2 : -12);
     for (const y of d.near) y.v -= known ? 2 : 12;
     s.reputation.deed('villainy', 5, 2);
-    s.company.mind.saw('murder', 0.6);
+    this.sits('betrayal', known ? 0.6 : 1);
     return `${x.name.split(' ')[0]} goes for a walk with two of the others, and the two come back. ${known ? 'Nobody is surprised.' : 'That night nobody sits with his back to you.'}`;
   }
   private visits(m: Menace, how: 'tithe' | 'burn' | 'shelter', id: string): string {
@@ -276,13 +293,14 @@ export class Reign {
     if (how === 'burn') {
       m.burnt.push({ ...v, t: this.now });
       s.reputation.deed('villainy', 10, 5, s.reputation.scopeOf(v.id), undefined, `burnt ${v.name}`);
-      s.company.mind.saw('cruelty');
+      this.sits('burning');
       return `You can see it from the camp. It takes most of the night. They come back with ${moneyText(got)}, and food, and somebody's dog, which will not stop looking back the way it came.`;
     }
     d.paying.push(v.id);
+    if (how === 'shelter') this.sits('extortion', 0.4);
     if (how === 'shelter') return `The reeve of ${v.name} walks out to meet them, with a loaf. It is settled in an hour. They will pay, every week, and nobody will come; not even you.`;
     s.reputation.deed('villainy', 4, 3, s.reputation.scopeOf(v.id));
-    s.company.mind.saw('crime');
+    this.sits('extortion');
     return `They come back with a cart, and ${moneyText(got)} in a stocking. They say that nobody was hurt, or nobody much. ${v.name} will pay again, when it has something.`;
   }
 
@@ -308,6 +326,7 @@ export class Reign {
         if (this.s.law.wanted(t.id)) this.s.law.served(t.id);
         d.comes = this.now + (5 + r() * 5) * DAY;
         this.s.markets.stir();
+        this.sits('conquest');
         this.s.reputation.deed('villainy', 15, 6, this.s.reputation.scopeOf(t.id), undefined, `took ${t.name}`);
       } else if (m) m.step = Math.min(m.step, 3);
     } else if (won) this.dreads(R.DREAD.beaten);
@@ -326,7 +345,7 @@ export class Reign {
     s.campaigns.sacks(t, Math.floor(this.now / DAY));
     s.law.deed({ id: t.id, name: t.name }, 'emptied it, and burnt what would not move', -100, this.now);
     s.reputation.deed('villainy', 20, 6, s.reputation.scopeOf(t.id), undefined, `sacked ${t.name}`);
-    s.company.mind.saw('cruelty');
+    this.sits('burning');
     this.dreads(R.DREAD.loot);
     // (They go on looking for one who did that.)
     this.d.comes = this.now + R.comesIn(this.d.dread, 0.5) * DAY;
@@ -383,13 +402,18 @@ export class Reign {
     const r = this.rnd(`near#${day}`), unpaid = s.warband.owed() > s.warband.perDay() * 10;
     d.near = d.near.filter((n) => !s.people.dead.has(n.id));
     for (const n of d.near) {
-      n.v = Math.max(0, Math.min(100, n.v + (R.TRUE.drift - n.v) * 0.02 + (unpaid ? R.TRUE.unpaid : 0) + (d.dread > 60 ? -0.5 : 0) + (r() - 0.55) * 2));
+      n.v = Math.max(0, Math.min(100, n.v + (this.rests(n) - n.v) * 0.02 + (unpaid ? R.TRUE.unpaid : 0) + (d.dread > 60 ? -0.5 : 0) + (r() - 0.55) * 2));
       if (n.v >= R.TRUE.thinks) continue;
       if (!n.seen) {
         n.seen = true;
         if (s.warband.near()) s.game.say(`${n.name} has not sat down at your fire these three nights. The ones who do sit there have stopped saying the name. (Shift+J.)`);
       } else if (r() < R.TRUE.day) return this.betrays(n);
     }
+  }
+  /** Where one settles, left alone: by how true they are by nature. */
+  private rests(n: Near): number {
+    const p = (this.s.warband.b?.officers ?? []).find((o) => o.p.id === n.id)?.p;
+    return R.TRUE.drift + (p ? (valuesOf(p).loyalty - 20) * 0.3 : 0);
   }
   /** One of those nearest thinks they could do it as well: a knife in the night, if the wanderer is there; else the men, and the chest. */
   private betrays(n: Near): void {

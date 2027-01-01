@@ -149,20 +149,24 @@ export function callOdds(o: { piety: number; theology: number; place: 'none' | '
 // ---- R3: the tenets, and offerings -----------------------------------------------------------------
 
 /** What the wanderer does that a faith's tenets judge (game/faith/devotion.ts `deed`, from where it happens). */
-export type Deed = 'murder' | 'killFoe' | 'woundPerson' | 'killBeast' | 'fellTree' | 'alms' | 'drunk' | 'tipsy' | 'filthy' | 'fineWork' | 'masterwork' | 'read' | 'pilgrimage';
+export type Deed = 'murder' | 'killFoe' | 'woundPerson' | 'killBeast' | 'fellTree' | 'alms' | 'drunk' | 'tipsy' | 'filthy' | 'fineWork' | 'masterwork' | 'read' | 'pilgrimage' | 'theft' | 'cruelty' | 'burning' | 'extortion' | 'betrayal';
 
-/** Every faith: murder is a sin. */
-export const ALL_FAITHS: Partial<Record<Deed, number>> = { murder: -5 };
+/** Every faith: murder is a sin, and so is burning people out. */
+export const ALL_FAITHS: Partial<Record<Deed, number>> = { murder: -5, burning: -5 };
 
 /** The tenets (core lore/faiths.ts `TENETS`) that judge deeds, and by how much piety. */
 export const TENET_DEEDS: Record<string, Partial<Record<Deed, number>>> = {
-  pacifism: { murder: -10, killFoe: -6, woundPerson: -2 },
+  pacifism: { murder: -10, killFoe: -6, woundPerson: -2, cruelty: -6, burning: -8 },
+  sacredLaw: { theft: -3, extortion: -3, betrayal: -2 },
+  rebirth: { cruelty: -3, theft: -1, betrayal: -2 },
+  dualism: { cruelty: -2, theft: -1, betrayal: -3 },
+  hospitality: { betrayal: -4 },
   // (A beast killed is judged only by a tenet against hunting or meat, which no faith yet holds: from play, 18 December 2026.)
   nature: { fellTree: -1 },
   sacredGroves: { fellTree: -4 },
-  charity: { alms: 2 },
-  mendicants: { alms: 1 },
-  asceticism: { drunk: -3, tipsy: -1 },
+  charity: { alms: 2, theft: -2, extortion: -4 },
+  mendicants: { alms: 1, extortion: -2 },
+  asceticism: { drunk: -3, tipsy: -1, theft: -2 },
   purity: { filthy: -1, drunk: -1 },
   hedonism: { tipsy: 1 },
   carnalism: { tipsy: 1 },
@@ -175,7 +179,7 @@ export const TENET_DEEDS: Record<string, Partial<Record<Deed, number>>> = {
 };
 
 /** Deeds counted once a day at most (the rest each time). */
-export const DAILY_DEEDS = new Set<Deed>(['alms', 'drunk', 'tipsy', 'filthy', 'fineWork', 'woundPerson', 'read']);
+export const DAILY_DEEDS = new Set<Deed>(['theft', 'cruelty', 'extortion', 'alms', 'drunk', 'tipsy', 'filthy', 'fineWork', 'woundPerson', 'read']);
 
 /** The piety a deed makes in a faith of these tenets, and the tenets that judged it. */
 export function deedPiety(tenets: string[], d: Deed): { value: number; by: string[] } {

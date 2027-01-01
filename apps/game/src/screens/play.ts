@@ -56,6 +56,7 @@ import { PlaySession, type PlayOptions } from '../game/session';
 import type { ContentOptions } from '../game/content';
 import type { Law } from '../world/law';
 import { CourtScreen } from './court';
+import type { Conscience } from '../game/wanderer/conscience';
 
 export type { PlayOptions };
 
@@ -468,7 +469,7 @@ export class PlayScreen extends Screen {
 
   showSheet(): void {
     const [lon, lat] = this.session.travel.party();
-    if (this.player) this.manager?.push(new SheetScreen(this.player, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat }), () => this.session.attraction.wandererWords(), () => this.session.reputation.lines(), () => this.session.reputation.personas(), () => this.session.factions.lines().members));
+    if (this.player) this.manager?.push(new SheetScreen(this.player, this.session.conscience, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat }), () => this.session.attraction.wandererWords(), () => this.session.reputation.lines(), () => this.session.reputation.personas(), () => this.session.factions.lines().members));
   }
 
   showKeys(): void {
@@ -534,7 +535,7 @@ export class SheetScreen extends Screen {
   /** `askLore`: what the world's lore says of a realm, a faith or a land (worker/lore.ts), for the lore window. */
   /** `tastes`: the wanderer's tastes in words (game/town/attraction.ts), or null where the game leaves attraction out. */
   /** `fame`: the wanderer's reputation by place and type (game/law/reputation.ts); `personas`: each disguise's. */
-  constructor(readonly actor: Actor, readonly now: () => number, readonly openPerson: (card: PersonCard) => void = () => {}, readonly places: () => ReturnType<Law['places']> = () => [], readonly askLore: (kind: LoreKind, of: string) => Promise<LoreDoc | null> = async () => null, readonly tastes: () => string | null = () => null, readonly fame: () => ReturnType<Renown['lines']> = () => [], readonly personas: () => ReturnType<Renown['personas']> = () => [], readonly memberships: () => { id: string; name: string; kind: string; secret: boolean; standing: string }[] = () => []) {
+  constructor(readonly actor: Actor, readonly conscience: Conscience, readonly now: () => number, readonly openPerson: (card: PersonCard) => void = () => {}, readonly places: () => ReturnType<Law['places']> = () => [], readonly askLore: (kind: LoreKind, of: string) => Promise<LoreDoc | null> = async () => null, readonly tastes: () => string | null = () => null, readonly fame: () => ReturnType<Renown['lines']> = () => [], readonly personas: () => ReturnType<Renown['personas']> = () => [], readonly memberships: () => { id: string; name: string; kind: string; secret: boolean; standing: string }[] = () => []) {
     super();
   }
 

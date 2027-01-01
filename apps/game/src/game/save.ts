@@ -25,6 +25,7 @@ import type { SiegesData } from './war/sieges';
 import type { WarbandData } from './war/warband';
 import type { CommandData } from './war/command';
 import type { CrownData } from './story/crown';
+import type { ConscienceData } from './wanderer/conscience';
 import type { ReignData } from './story/reign';
 import type { CampaignsData } from './war/campaigns';
 import type { CataclysmData } from './story/cataclysm';
@@ -168,6 +169,8 @@ export interface SaveParts {
   /** The wanderer in a warlord's place (game/story/reign.ts), and a realm of their own after it (game/story/crown.ts). */
   reign?: ReignData;
   crown?: CrownData;
+  /** The wanderer's own conscience (game/wanderer/conscience.ts). */
+  conscience?: ConscienceData;
   /** What is to end the world, and those ended (game/story/cataclysm.ts). */
   cataclysm?: CataclysmData;
   /** What the fey courts think of the wanderer, and the bargains made with them (game/fey/fey.ts). */

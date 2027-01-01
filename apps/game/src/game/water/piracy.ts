@@ -23,13 +23,14 @@ import { Inventory } from '../../actors/items/inventory';
 import { leastFor } from '../../rules/crew';
 import { HULLS, RESALE, wayOf, type Hull } from '../../rules/own-ship';
 import {
-  BOUNTY, FADES, HANGS, GAP, gains, gapWords, HANDS_SHARE, havenHash, hullOf, LIGHTEN, LIGHTENS, LIKES, LIKES_IT, LOST, MEAN, MINDS, MINDS_IT, navyChance, PARDON_OVER, PRICE, PRICE_BURNT, PRICE_DEAD, PRICE_TAKEN, PRICE_TRIED, SAILS, SIGHT, SIGHT_ODDS,
+  BOUNTY, FADES, HANGS, GAP, gains, gapWords, HANDS_SHARE, havenHash, hullOf, LIGHTEN, LIGHTENS, LIKES, LIKES_AT, LOST, MEAN, MINDS, MINDS_AT, navyChance, PARDON_OVER, PRICE, PRICE_BURNT, PRICE_DEAD, PRICE_TAKEN, PRICE_TRIED, SAILS, SIGHT, SIGHT_ODDS,
   TRIBUTE, TRIBUTE_CARGO, WORD_DAYS, type SailKind,
 } from '../../rules/piracy';
 import { shipName } from '../../rules/ship';
 import { careFor } from '../../rules/treatment';
 import { harshness, Law } from '../../world/law';
 import { PRIVATEER, plainName, TAKES } from '../../rules/rovers';
+import { feeling, valuesOf } from '../../rules/values';
 import { cap, kmBetween, listAnd, DAY } from '../../util';
 import type { MarketNode, SitePlace } from '../../worker/protocol';
 import type { PlaySession } from '../session';
@@ -435,7 +436,10 @@ export class Piracy {
       const value = x.lots.reduce((t, [g, n]) => t + GOODS[g].base * 100 * n, 0) + x.chest;
       this.add(x.realm, PRICE[x.kind] + PRICE_DEAD * (x.dead ?? 0) + value * PRICE_TAKEN);
       // (Some of the hands did not sign for this; and some have been waiting for it.)
-      if (ship) for (const h of this.s.ships.crew.aboard(ship)) if (!h.rogue) this.s.ships.crew.stir(h, MINDS_IT.test(h.p.traits.join(' ')) ? MINDS : LIKES_IT.test(h.p.traits.join(' ')) ? LIKES : -3);
+      if (ship) for (const h of this.s.ships.crew.aboard(ship)) if (!h.rogue) {
+        const f = feeling(valuesOf(h.p), 'extortion').v;
+        this.s.ships.crew.stir(h, f <= MINDS_AT ? MINDS : f >= LIKES_AT ? LIKES : -3);
+      }
     }
     return next(`${text} ${cap(x.rover ? x.name : this.words(x))}: ${x.lots.length ? `${this.s.cargo.words(x.lots.map(([k, n]) => ({ k, n, paid: 0, at: '' })))} in the hold` : 'nothing in the hold but ballast'}, and a chest in the master's cabin.${law}${x.rover && !x.ended ? ` ${cap(plainName(this.s.rovers.captain(x.rover)))} is among those left standing, and looks at you with interest.` : ''}`);
   }

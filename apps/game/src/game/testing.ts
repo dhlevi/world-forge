@@ -17,6 +17,7 @@ import { cap, DAY } from '../util';
 import { needsMet, passDays } from './meanwhile';
 import type { PlaySession } from './session';
 import type { Menace } from './story/menaces';
+import type { Seen } from '../rules/values';
 
 export interface Trial {
   id: string;
@@ -49,6 +50,10 @@ export class Testing {
           { id: 'end:keys', label: 'Know all five keys', why: c ? null : none }, { id: 'end:heart', label: 'Go to its heart', why: !c ? none : c.stage < 1 ? 'There is nothing there in the first stage.' : null }, { id: 'end:town', label: 'Go to the town by it', why: c ? null : none },
           { id: 'end:fell', label: 'Go to a town that has fallen', why: c?.fallen?.length ? null : 'None has. (From stage 4, one every twelve days; or make the town by it fall.)' }, { id: 'end:falls', label: 'Make the town by it fall', why: c ? null : none },
           { id: 'end:over', label: 'End it, as if you had', why: c ? null : none }],
+      },
+      {
+        name: 'Right and wrong', now: s.conscience.words().join(' '),
+        trials: ([['theft', 'A theft'], ['cruelty', 'A prisoner killed'], ['burning', 'A village burnt'], ['betrayal', 'A friend betrayed'], ['mercy', 'A man let live']] as const).map(([id, label]) => ({ id: `values:${id}`, label: `${label}, as they would all take it` })),
       },
       {
         name: 'A warlord', now: m ? `${m.who.name}, called ${m.who.by}, about ${m.town.name}: ${s.menaces.step(m).word}. Strength ${Math.round(m.strength)}.${m.serve && !m.serve.over ? ` You serve him: trust ${m.serve.trust}.` : ''}` : 'None at work near you.',
@@ -85,6 +90,12 @@ export class Testing {
     if (!t || t.why) return t?.why ?? '';
     if (what === 'realm') return s.campaigns.trial(a);
     if (what === 'reign') return s.reign.trial(a);
+    if (what === 'values') {
+      // (Nothing is done but what people make of it; the six hours between are let go by.)
+      s.game.time += 6 * 3600 + 1;
+      s.did(a as Seen);
+      return 'As if it were done. See what is said.';
+    }
     if (what === 'serve') return s.soldiering.trial(a);
     if (what === 'mount') return `${s.riding.words(s.train.add(a as 'horse')).join(' ')} (Shift+T to ride.)`;
     if (what === 'end') {

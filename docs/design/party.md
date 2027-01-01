@@ -277,7 +277,7 @@ Numbers to tune in play.
 - **Mood** in five steps (content, steady, uneasy, sour, leaving): what they think of the wanderer, and what weighs on them now (hunger,
   wounds, sickness, late pay, grief, a quarrel, those they like and cannot abide, and more of them than can be led well). The window
   gives the five weightiest reasons; "How is it with you?" in talk gives them in their own words.
-- **What each cares for:** two or three of eleven things (mercy, the law, a name, coin, the gods, the wild, a full pot, learning, good
+- **What each cares for** (since 1 January 2027 by their values: [values.md](values.md))**:** two or three of eleven things (mercy, the law, a name, coin, the gods, the wild, a full pot, learning, good
   work, plain dealing, good company), by their nature and trade. What the wanderer does before them is felt and remembered: alms, a
   prisoner spared or killed, theft and murder, prayer and heresy, sorcery, trees felled, a cold camp, a fight won. Learnt
   by how they take it, by asking ("What matters to you?"), and at the fire. Those for hire now each have a nature.

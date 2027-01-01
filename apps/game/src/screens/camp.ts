@@ -56,7 +56,7 @@ export class CampScreen extends Screen {
       season: () => (h.sky.snowCm >= 10 ? 'winter' : h.sky.season),
       sleep: (hours, quality, onHour) => h.body.sleep(hours, quality, { onHour }),
       snaresNear: (x, y, r) => h.snares.list.filter((s) => chebXY(s.x, s.y, x, y) <= r),
-      company: { hands: () => h.company.keep.hands(), watched: () => h.company.keep.watched(), words: () => h.company.keep.watchWords(), supper: () => h.company.keep.supper(), fireside: (n) => h.company.mind.fireside(n), camped: (fire) => h.company.mind.saw(fire ? 'fireside' : 'coldcamp', fire ? 0.5 : 1) },
+      company: { hands: () => h.company.keep.hands(), watched: () => h.company.keep.watched(), words: () => h.company.keep.watchWords(), supper: () => h.company.keep.supper(), fireside: (n) => h.company.mind.fireside(n), camped: (fire) => h.did(fire ? 'fireside' : 'coldcamp', fire ? 0.5 : 1) },
       noForage: (x, y) => h.curses.noForage(x, y),
       // The plants of the region, by Herbalism (alchemy, Stage A1; fieldcraft.md, Stage 7).
       herbs: (skill, season, grade, rnd) => h.alchemy.gather(skill, season, grade, rnd),

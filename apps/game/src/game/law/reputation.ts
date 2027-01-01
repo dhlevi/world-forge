@@ -19,6 +19,7 @@ import { itemName, itemValue, type Item } from '../../actors/items/item';
 import type { PlaySession } from '../session';
 import type { LocalSite } from '../../worker/protocol';
 import { Outfits } from './outfits';
+import { minds, valuesOf } from '../../rules/values';
 import { cap, chebXY } from '../../util';
 
 /** Out in the country, a deed counts in the region of the nearest settlement within this far (m). */
@@ -109,7 +110,7 @@ export class Renown {
    * the wanderer is (or at a settlement named). A new word for the reputation in its city is told.
    */
   deed(type: RepType, size: number, witnesses = this.seen(), scope: RepScope = this.here(), as?: string, what?: string): void {
-    if (type === 'mage') this.s.company.mind.saw('sorcery');
+    if (type === 'mage') this.s.did('sorcery');
     // A crime seen in a disguise may give it away first (game/law/outfits.ts): then it is the wanderer's own.
     if (!as && (type === 'criminal' || type === 'villainy') && this.persona !== SELF) this.s.outfits.witnessed(witnesses);
     const t = this.g.time, p = as ?? this.persona;
@@ -156,6 +157,8 @@ export class Renown {
     if (r.p.template === 'bandit') return 0;
     const place = this.s.justice.settlement(), t = this.g.time;
     const k = this.knownAll(), trade = r.p.trade.toLowerCase();
+    // (By what each holds to, a bad name or a good one is more to them, or less: rules/values.ts.)
+    const own = valuesOf(r.p);
     let v = place ? this.s.law.standing(place.id, t) * 0.5 : 0;
     for (const ty of REP_TYPES) {
       let w = REGARD[ty];
@@ -163,6 +166,9 @@ export class Renown {
       if (ty === 'academic' && SCHOLARS.test(trade)) w = 0.3;
       if (ty === 'criminal' && (ROGUES.test(trade) || r.p.template === 'thief')) w = 0.2;
       if (ty === 'warrior' && isWatch(r)) w = 0.25;
+      else if (ty === 'criminal') w *= minds(own, 'theft');
+      if (ty === 'villainy') w *= minds(own, 'cruelty');
+      if (ty === 'hero') w *= Math.max(0.4, Math.min(1.5, 1 + (own.mercy - 20) / 100));
       if (ty === 'mage') w = this.mageRegard();
       v += w * k[ty];
     }

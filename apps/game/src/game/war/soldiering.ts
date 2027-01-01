@@ -24,7 +24,7 @@ import type { PlacedPerson, SitePlace } from '../../worker/protocol';
 import type { Resident } from '../../world/population';
 import { TERMS } from '../../rules/warband';
 import { RATIONS } from '../law/desertion';
-import { lay, someone, stand, tileOf, type Camped } from '../quests/deeds';
+import { lay, siteRole, someone, stand, tileOf, type Camped } from '../quests/deeds';
 import type { Quest, RoleRef } from '../quests/model';
 import { TEMPLATE_BY_ID } from '../quests/templates';
 import { moneyWords } from '../quests/words';
@@ -236,7 +236,7 @@ export class Soldiering {
       add('band', 'Bring me the maps. (The army, and your company)');
       add('stay:1', 'March with them for a day');
       add('stay:7', 'March with them, until something happens (a week at most)');
-      return [...out, ...s.sieges.outside(a)];
+      return [...out, ...this.s.sieges.outside(a)];
     }
     const told = this.spoken?.army === a.id ? this.spoken : null;
     if (told) add('take', told.job ? 'I will do it, for that.' : 'I will see to it.');
@@ -292,7 +292,7 @@ export class Soldiering {
     if (!v) return 'Not now.';
     switch (what) {
       case 'band':
-        s.host.warband?.();
+        this.s.host.warband?.();
         return 'They are where you left them.';
       case 'stay': return this.stay(Number(n));
       case 'siege': return this.s.sieges.work(n, a, { id: a.at, name: this.s.markets.at(a.at)?.name ?? 'the town' });
@@ -381,14 +381,13 @@ export class Soldiering {
   private make(a: Army, by: Resident, job: boolean, n: number): Quest | null {
     const s = this.s, c = s.campaigns, v = this.d.v, rank = v?.kind === 'season' ? v.rank : 1, h = s.quests.hereKey(), country = s.quests.countryOf(h.key), at = c.camp(a) ?? h, was = n ? this.spoken?.q.template : v?.last;
     const r = mulberry32(hashString(`${s.o.settings.seed}#${a.id}#order#${v?.did ?? 0}#${n}#${Math.floor(this.now / DAY)}#${was ?? ''}`)), foes = s.realms.enemies(a.realm);
-    const site = (t: { id: string; name: string; lon: number; lat: number }): RoleRef => ({ kind: 'site', id: t.id, name: t.name, siteId: t.id, siteName: t.name, lon: t.lon, lat: t.lat });
     const near = (own: boolean) => (s.markets.nodes ?? []).filter((m) => (own ? m.realm === a.realm : foes.includes(m.realm)) && kmBetween(at.lon, at.lat, m.lon, m.lat) < 120).sort((x, y) => kmBetween(at.lon, at.lat, x.lon, x.lat) - kmBetween(at.lon, at.lat, y.lon, y.lat));
     const pick = <T>(xs: T[]): T | undefined => xs[Math.floor(r() * xs.length)];
     const village = pick((country?.towns ?? []).filter((t) => !/town|city/.test(t.tier) && t.km < 40)), home = near(true).filter((m) => m.id !== a.at)[0] ?? near(true)[0], there = near(false).filter((m) => m.id !== a.at || !a.siege)[0];
     const giver: RoleRef = { kind: 'person', id: by.p.id, name: by.p.trade, given: by.p.given, means: 'middling', siteId: null, siteName: `the camp of ${c.name(a.realm)}`, lon: at.lon, lat: at.lat };
     const list = Object.entries(R.ORDERS).filter(([id, o]) => rank >= o.rank && (id !== 'ar_scout' || there) && (id !== 'ar_dispatch' || home) && (!/forage|runaway/.test(id) || village)).map(([id]) => ({ id, u: r() * (id === was ? 0.2 : 1) })).sort((x, y) => y.u - x.u);
     for (const { id } of list) {
-      const to = id === 'ar_scout' ? there : home, roles = { ...(village ? { village: site(village) } : {}), ...(to ? { to: site(to) } : {}) };
+      const to = id === 'ar_scout' ? there : home, roles = { ...(village ? { village: siteRole(village) } : {}), ...(to ? { to: siteRole(to) } : {}) };
       const q = s.quests.make(TEMPLATE_BY_ID.get(id)!, giver, country, hashString(`${a.id}#${id}#${v?.did ?? 0}#${n}#${Math.floor(this.now / DAY)}`), { lon: at.lon, lat: at.lat }, { roles, words: { army: a.id, realm: c.name(a.realm), foe: foes.length ? c.name(foes[0]) : 'the enemy' } });
       if (!q) continue;
       q.reward.copper = Math.round(q.reward.copper * (job ? R.ORDER_PAY.job : v?.kind === 'hired' ? R.ORDER_PAY.hired : R.ORDER_PAY.soldier + R.ORDER_PAY.rank * rank));
@@ -414,7 +413,7 @@ export class Soldiering {
     v.leave = Math.max(v.leave, this.now + R.LEAVE.after * DAY);
     if (ways.includes('warn') && place) {
       s.law.deed({ id: place.id, name: place.name }, 'came from the army, and let them be', 20, this.now);
-      s.company.mind.saw('mercy');
+      s.did('mercy');
     }
     if (v.kind === 'job') return this.ends('job');
     if (any(CAUGHT)) {
@@ -424,7 +423,7 @@ export class Soldiering {
     if (any(BOTCHED)) return this.earns(...R.ILL.botched);
     const quiet = any(QUIET);
     if (!quiet && a) this.helps(a, q.template);
-    if (q.template === 'ar_forage' && ways.includes('take')) s.company.mind.saw('cruelty');
+    if (q.template === 'ar_forage' && ways.includes('take')) s.did('extortion');
     this.earns(Math.round(o.merit * (quiet ? 0.5 : 1)), o.regard);
     s.reputation.deed('warrior', 2, 2, { realm: this.realmRef(v.realm) });
     this.deed(v.realm, 'did what its army asked', 3);

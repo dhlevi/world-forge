@@ -42,6 +42,7 @@ export function exportParts(s: PlaySession): SaveParts {
     command: s.command.export(),
     reign: s.reign.export(),
     crown: s.crown.export(),
+    conscience: s.conscience.export(),
     cataclysm: s.cataclysm.export(),
     fey: s.fey.export(),
     survey: s.survey.export(),
@@ -95,6 +96,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.command.import(r?.command);
   s.reign.import(r?.reign);
   s.crown.import(r?.crown);
+  s.conscience.import(r?.conscience);
   s.cataclysm.import(r?.cataclysm);
   s.fey.import(r?.fey);
   s.survey.import(r?.survey);

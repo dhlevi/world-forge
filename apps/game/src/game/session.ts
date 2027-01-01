@@ -137,6 +137,8 @@ import { Realms } from './economy/realms';
 import { Campaigns } from './war/campaigns';
 import { Aftermath } from './war/aftermath';
 import { Battles } from './war/battles';
+import type { Seen } from '../rules/values';
+import { Conscience } from './wanderer/conscience';
 import { Crown } from './story/crown';
 import { Reign } from './story/reign';
 import { Command } from './war/command';
@@ -595,6 +597,12 @@ export class PlaySession {
   readonly hands = new Hands(this);
   /** The companions who travel with the wanderer (docs/design/party.md; game/party/party.ts). */
   readonly company = new Party(this);
+  /** The wanderer's own conscience (game/wanderer/conscience.ts); and, with it, everyone by who has a view of what they have done. */
+  readonly conscience: Conscience = new Conscience(this);
+  did(what: Seen, k = 1): void {
+    this.conscience.did(what, k);
+    this.company.mind.saw(what, k);
+  }
   /** Who is hostile to whom, and whom each goes for (game/combat/threats.ts); harm gone astray, and the people's shots (game/combat/mishaps.ts). */
   readonly threats = new Threats(this);
   readonly mishaps = new Mishaps(this);

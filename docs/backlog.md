@@ -117,6 +117,11 @@ design round); XL, several stages (a new system that others build on).
 | N64 | *Found 31 December 2026:* **streets along town walls.** Where a street runs beside a town's wall, the wall is laid over its edge as one long row of open gates, and folk who live beyond it have far to go round (Tamatpur, in the default world; one town in 14 looked at). The street should keep clear of the wall, or the wall be whole there. *From play, the same day:* where the gates are is hard to tell, and wall and cobbles look alike. *Done, 31 December 2026: every city looked at had the fault, about half of its wall drawn as gates. weather-and-world.md, Town walls and their gates.* | done |
 | N65 | *From play, 31 December 2026:* **armies**, in stages (armies.md): the wars on the ground (A1, **done**, 31 December 2026); what a war leaves, and refugees (A2, **done**, the same day); mounts (A3, **done**, the same day); service in an army (A4, **done**, the same day); battles and sieges (A5, **done**, 1 January 2027); command (A6, **done**, 1 January 2027; but for a great foe's lieutenant, which goes with N66). | XL |
 | N66 | *From play, 31 December 2026:* **taking a great foe's place**: the warlord's, and a kingdom after it. **Done**, 1 January 2027 (great-foes.md, Taking a warlord's place). Later: a lich's or a prophet's place; a great foe's lieutenant; more of ruling. | XL |
+| N67 | *From play, 1 January 2027:* **values for everyone**, and the wanderer's conscience ([values.md](design/values.md)). **Done**, 1 January 2027. | L |
+| N68 | *From play, 1 January 2027:* **courtship, marriage and a household** (values.md, stage 2). | L |
+| N69 | *From play, 1 January 2027:* **settlements**: from a hamlet to a town, run from one's own hall (values.md, stage 3). | XL |
+| N70 | *From play, 1 January 2027:* **heirs, and retiring** (values.md, stage 4). | L |
+| N71 | *From play, 1 January 2027:* **kingdoms**: council, governors, laws, succession (values.md, stage 5). | XL |
 | N2 | People speak their own language, or one they share with the wanderer. **Done** (21 November 2026). | M |
 | T2 | Route choices on the travel map: fastest, direct, keep to roads, cross rivers or not. **Done** (21 November 2026). | M |
 | I1 | Arriving in a town or city from the travel map always opens the in-town view. **Done** (22 November 2026). | S |

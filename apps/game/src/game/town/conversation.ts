@@ -63,6 +63,8 @@ import { greeting, lineOf, vary } from '../../world/talk';
 import { BUSY, FAREWELL, INSULTS, LOOK_ABOUT, NO_GOSSIP, NO_MORE, NO_NEWS, temperOf } from '../../world/talk-lines';
 import { TOPICS, type TopicId } from './topics';
 import type { SitePlace } from '../../worker/protocol';
+import { CARES, caresBy } from '../../rules/party-mind';
+import { valuesOf } from '../../rules/values';
 import { bearing, cap, compassWord } from '../../util';
 import { hashString } from '@worldforge/core/gen/rng';
 import { shownName } from './person-card';
@@ -801,7 +803,8 @@ export class Conversation {
     }
     const kin = p.ties.filter((x) => /parent|child|sibling|spouse|wife|husband|son|daughter|brother|sister|kin/.test(`${x.kind} ${x.text}`)).slice(0, 2).map((x) => x.text);
     const traits = p.traits.length ? ` They say I am ${p.traits.slice(0, 2).join(' and ').toLowerCase()}.` : '';
-    this.say(`${trade} I am the ${p.role} of ${p.household}.${kin.length ? ` ${kin.join(' ')}` : ''}${traits}`.trim());
+    const cares = caresBy(valuesOf(p))[0];
+    this.say(`${trade} I am the ${p.role} of ${p.household}.${kin.length ? ` ${kin.join(' ')}` : ''}${traits}${cares && p.age >= 16 ? ` What matters? ${CARES[cares].says}` : ''}`.trim());
     const fresh = this.learn(['trade', 'family', 'traits']);
     if (v >= 35) {
       const others = p.ties.filter((x) => /friend|feud|rival|enemy|debt|owe/.test(`${x.kind} ${x.text}`)).slice(0, 2).map((x) => x.text);
@@ -916,7 +919,7 @@ export class Conversation {
     if (!inv || inv.money() < copper) return;
     this.tried.add('bribe');
     // The watch take a small bribe amiss, unless greedy (or it is large enough).
-    const greedy = p.traits.some((x) => /greedy|corrupt/i.test(x));
+    const own = valuesOf(p), greedy = own.gain >= 45 || own.honesty <= -25 || p.traits.some((x) => /corrupt/i.test(x));
     if (isWatch(this.r) && !greedy && copper < 10) {
       ops.add(p.id, p.name, 'tried to bribe me', -15, t, 14);
       this.say('Are you trying to buy me? Put that away before I take you in.');

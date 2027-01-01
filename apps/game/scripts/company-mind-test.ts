@@ -10,7 +10,8 @@ import type { Companion } from '../src/game/party/party';
 import type { PlaySession } from '../src/game/session';
 import type { PlacedPerson } from '../src/worker/protocol';
 import { homeDays, settlesChance } from '../src/rules/party';
-import { alike, bondWords, CARES, clash, firstLiking, LEANS, moodOf, NATURES, SEEN_WORDS, TRADE_LEANS } from '../src/rules/party-mind';
+import { caresBy, TASTES, alike, bondWords, CARES, clash, firstLiking, LEANS, moodOf, NATURES, SEEN_WORDS, TRADE_LEANS } from '../src/rules/party-mind';
+import { BY_NATURE, DEEDS, valuesOf } from '../src/rules/values';
 import { finish, flatSession, FX as CX, FY, logText, ok, person, townAt } from './harness';
 
 const FX = CX + 40, DAY = 86400, inv = (s: PlaySession) => s.player!.get(Inventory)!;
@@ -35,7 +36,7 @@ const like = (s: PlaySession, a: Companion, b: Companion, v: number) => s.compan
 
 // The rules.
 ok(moodOf(30) === 'content' && moodOf(10) === 'steady' && moodOf(-5) === 'uneasy' && moodOf(-20) === 'sour' && moodOf(-60) === 'leaving', 'five moods');
-ok([...Object.values(LEANS), ...TRADE_LEANS.map(([, l]) => l)].flat().every((id) => id in CARES) && Object.values(CARES).every((c) => Object.keys(c.by).every((k) => k in SEEN_WORDS)) && NATURES.every((n) => n in LEANS), 'every leaning is to something cared about, every care moved by something seen');
+ok([...Object.values(LEANS), ...TRADE_LEANS.map(([, l]) => l)].flat().every((id) => id in CARES) && Object.values(CARES).every((c) => Object.keys(c.by).every((k) => k in SEEN_WORDS)) && NATURES.every((n) => n in LEANS || n in BY_NATURE) && TASTES.every((x) => x in CARES) && Object.keys(DEEDS).every((k) => k in SEEN_WORDS) && caresBy(valuesOf({ id: 'x', traits: ['Cunning'], trade: 'thief' })).includes('sharp'), 'every leaning is to something cared about, every care moved by something seen');
 ok(clash(['Cruel'], ['Generous']) === 1 && alike(['Pious'], ['Pious']) === 1 && firstLiking({ traits: ['Cruel'], culture: 0 }, { traits: ['Generous'], culture: 0 }, 0.5) < firstLiking({ traits: ['Just'], culture: 0 }, { traits: ['Just'], culture: 0 }, 0.5), 'some natures sit ill together');
 ok(bondWords(70, 'Ana') !== '' && bondWords(0, 'Ana') === '' && /abide/.test(bondWords(-30, 'Ana')), 'and it is told in words');
 
