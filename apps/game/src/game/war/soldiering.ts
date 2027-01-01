@@ -22,6 +22,7 @@ import * as R from '../../rules/soldiering';
 import { cap, cheb, DAY, kmBetween } from '../../util';
 import type { PlacedPerson, SitePlace } from '../../worker/protocol';
 import type { Resident } from '../../world/population';
+import { TERMS } from '../../rules/warband';
 import { RATIONS } from '../law/desertion';
 import { lay, someone, stand, tileOf, type Camped } from '../quests/deeds';
 import type { Quest, RoleRef } from '../quests/model';
@@ -34,7 +35,8 @@ import type { Army } from './campaigns';
 export interface Enlisted {
   army: string;
   realm: number;
-  kind: 'season' | 'hired' | 'job';
+  /** `crown`: the army of the wanderer's own realm (game/story/crown.ts): no term, no pay, and nobody to ask. */
+  kind: 'season' | 'hired' | 'job' | 'crown';
   since: number;
   until: number;
   rank: number;
@@ -52,8 +54,9 @@ export interface Enlisted {
   /** Away without it since; and whether word of it has come. */
   absent?: number;
   warned?: true;
-  /** Food last given; a rank below told as wanting. */
+  /** Food last given; and whether the wanderer's own company was hired with them (game/war/warband.ts). */
   fed?: number;
+  band?: true;
 }
 export interface SoldieringData {
   v: Enlisted | null;
@@ -62,7 +65,7 @@ export interface SoldieringData {
   camps: Record<string, { key: string; spot: NonNullable<Camped['spot']> }>;
   struck: NonNullable<Camped['spot']>[];
 }
-export type Ending = 'served' | 'peace' | 'bought' | 'broken' | 'walked' | 'deserted' | 'out' | 'job';
+export type Ending = 'relieved' | 'served' | 'peace' | 'bought' | 'broken' | 'walked' | 'deserted' | 'out' | 'job';
 export interface Said { id: string; label: string; why: string | null }
 
 const ARMS = ['longblades', 'shortblades', 'axes', 'clubs', 'polearms', 'archery', 'crossbow', 'unarmed'];
@@ -103,7 +106,7 @@ export class Soldiering {
   // ---- The camps ----------------------------------------------------------------------------------------
 
   private marshalId(a: Army): string {
-    return `army:${a.id}:marshal:${hashString(a.by) % 1e6}`;
+    return `army:${a.id}:marshal:${hashString(a.second ?? a.by) % 1e6}`;
   }
   /** Each turn on the land: the camps of the armies stand about the wanderer, and those left are struck. */
   turn(): void {
@@ -126,7 +129,7 @@ export class Soldiering {
       if (s.people.dead.has(this.marshalId(a))) {
         const ci = s.realms.realm(a.realm)?.culture ?? 0;
         a.spirit = Math.max(5, a.spirit - 20);
-        a.by = personName(ci, false, mulberry32(hashString(`${s.o.settings.seed}#marshal#${a.id}#${Math.floor(this.now)}`))).full;
+        a[a.led ? 'second' : 'by'] = personName(ci, false, mulberry32(hashString(`${s.o.settings.seed}#marshal#${a.id}#${Math.floor(this.now)}`))).full;
         k.folk.unshift(this.marshal(a, tile));
       }
       stand(e, k, tile);
@@ -134,7 +137,9 @@ export class Soldiering {
     for (const id of Object.keys(this.d.camps)) if (!s.campaigns.by(id)) this.leaves(id);
   }
   private marshal(a: Army, at: { x: number; y: number }): PlacedPerson {
-    return this.man(a, 'marshal', 0, 'marshal', { x: at.x, y: at.y - 3 }, { id: this.marshalId(a), name: a.by, given: a.by.split(' ')[0], female: false, age: 38 + (hashString(a.by) % 22), skill: 62, means: 'rich' });
+    // (Led by the wanderer, it is their second who stands there: game/war/command.ts.)
+    const who = a.second ?? a.by;
+    return this.man(a, 'marshal', 0, a.led ? 'second in command' : 'marshal', { x: at.x, y: at.y - 3 }, { id: this.marshalId(a), name: who, given: who.split(' ')[0], female: false, age: 38 + (hashString(who) % 22), skill: 62, means: 'rich' });
   }
   private man(a: Army, part: string, i: number, trade: string, at: { x: number; y: number }, o: Partial<PlacedPerson> = {}, sleeps = false): PlacedPerson {
     const p = someone({ s: this.s }, `${a.id}:${this.d.camps[a.id].key}`, part, i, trade, { ...at, z: null }, { sleeps }), id = `army:${a.id}:${part}:${i}:${hashString(this.d.camps[a.id].key) % 1e6}`;
@@ -194,6 +199,10 @@ export class Soldiering {
   army(): Army | undefined {
     return this.d.v ? this.s.campaigns.by(this.d.v.army) : undefined;
   }
+  /** Whether the wanderer is bound to one, for more than a single job. */
+  sworn(): boolean {
+    return !!this.d.v && this.d.v.kind !== 'job';
+  }
   /** How far the wanderer is from it (km). */
   private away(a: Army): number {
     const [lon, lat] = this.s.travel.party(), at = this.s.campaigns.camp(a) ?? this.s.campaigns.where(a);
@@ -207,11 +216,11 @@ export class Soldiering {
     return v.kind === 'season' ? R.RANKS[v.rank].name : 'hired soldier';
   }
   private weekly(v: Enlisted): number {
-    return v.pay ?? R.RANKS[v.rank].pay;
+    return v.band ? this.s.warband.price() : v.pay ?? R.RANKS[v.rank].pay;
   }
   /** What is owed: by the day, for weeks at most. */
   owed(v = this.d.v): number {
-    return v && v.kind !== 'job' ? Math.floor((Math.min(R.OWED_WEEKS * 7, Math.max(0, Math.min(this.now, v.until) - v.paid) / DAY) * this.weekly(v)) / 7) : 0;
+    return v && v.kind !== 'job' && v.kind !== 'crown' ? Math.floor((Math.min(R.OWED_WEEKS * 7, Math.max(0, Math.min(this.now, v.until) - v.paid) / DAY) * this.weekly(v)) / 7) : 0;
   }
 
   // ---- In talk --------------------------------------------------------------------------------------------
@@ -223,6 +232,12 @@ export class Soldiering {
     const { a } = x, v = this.d.v, s = this.s, add = (id: string, label: string, why: string | null = null) => void out.push({ id: `so:${id}`, label, why });
     const ds = s.desertion, ran = ds.wanted && ds.d?.realm.id === `k${a.realm}`;
     if (ran) return [{ id: 'so:term', label: 'I ran. I have come back to finish my term.', why: null }];
+    if (v?.kind === 'crown' && v.army === a.id) {
+      add('band', 'Bring me the maps. (The army, and your company)');
+      add('stay:1', 'March with them for a day');
+      add('stay:7', 'March with them, until something happens (a week at most)');
+      return [...out, ...s.sieges.outside(a)];
+    }
     const told = this.spoken?.army === a.id ? this.spoken : null;
     if (told) add('take', told.job ? 'I will do it, for that.' : 'I will see to it.');
     if (v && v.kind !== 'job' && v.army === a.id) {
@@ -230,6 +245,7 @@ export class Soldiering {
       if (!told) add('order', 'What is wanted of me?', q ? 'You have your orders.' : this.now < v.free ? 'There is nothing until tomorrow.' : null);
       else add('order', 'Is there anything else?');
       add('stay:1', 'Keep to the ranks for a day');
+      if (s.warband.b || s.command.leads()) add('band', s.command.leads() ? 'Bring me the maps. (The army, and your company)' : 'I want to see to my company.');
       add('stay:7', 'Keep to the ranks, until something happens (a week at most)');
       add('pay', `I have come for my pay.`, this.owed(v) >= 1 ? null : 'There is nothing owed to you yet.');
       add('food', 'What is there to eat?', v.fed !== undefined && this.now - v.fed < DAY ? 'You have had yours today.' : null);
@@ -243,8 +259,9 @@ export class Soldiering {
     }
     const no = this.refused(a);
     if (v) return [...out, ...(v.kind === 'job' ? [] : [{ id: 'so:join', label: 'Is there a place for me here?', why: 'You are sworn elsewhere.' }])];
-    add('join', `I will take ${s.campaigns.name(a.realm)}'s coin. (Till winter; ${moneyWords(R.RANKS[this.begins()].pay)} a week, as a ${R.RANKS[this.begins()].name})`, no);
+    add('join', `I will take ${s.campaigns.name(a.realm)}'s coin. (Till winter; ${moneyWords(R.RANKS[this.begins()].pay)} a week, as a ${R.RANKS[this.begins()].name})`, no ?? (s.warband.own() ? 'You have a company of your own. Hire it out, or part with it.' : null));
     for (const [i, h] of R.HIRE.entries()) add(`hire:${i}`, `I can be hired, for ${h.days} days. (${moneyWords(R.hirePay(this.skill(this.armsSkill()), h.more))} a week)`, no);
+    if (s.warband.own()) for (const d of TERMS) add(`company:${d}`, `My company is for hire, for ${d} days. (${moneyWords(s.warband.price())} a week, for ${s.warband.own()!.men} men)`, no ?? s.warband.forHire());
     if (!told) add('job', 'Is there one thing you want done, and paid for?', no ?? (this.order() ? 'You have work of an army in hand.' : null));
     return out;
   }
@@ -267,12 +284,16 @@ export class Soldiering {
         return this.s.desertion.serve('You give your name, and your old company. Somebody finds it in a book.');
       case 'join': return this.signs(a, 'season');
       case 'hire': return this.signs(a, 'hired', R.HIRE[Number(n)]);
+      case 'company': return this.hires(a, Number(n));
       case 'job': return this.speaks(a, r, true);
       case 'order': return this.speaks(a, r, false);
       case 'take': return this.takes(a);
     }
     if (!v) return 'Not now.';
     switch (what) {
+      case 'band':
+        s.host.warband?.();
+        return 'They are where you left them.';
       case 'stay': return this.stay(Number(n));
       case 'siege': return this.s.sieges.work(n, a, { id: a.at, name: this.s.markets.at(a.at)?.name ?? 'the town' });
       case 'pay': {
@@ -292,7 +313,7 @@ export class Soldiering {
         v.asked = this.now;
         v.leave = this.now + R.LEAVE.long * DAY;
         return `${R.LEAVE.long} days, then. If you are not back I shall have to write it down, and I hate writing.`;
-      case 'rise': return R.wanting(v.rank, v.merit, v.regard, this.skill('leadership')) ?? 'Nothing that you have not done. It will be read out.';
+      case 'rise': return R.wanting(v.rank, v.merit, v.regard, this.skill('leadership'), this.fame()) ?? 'Nothing that you have not done. It will be read out.';
       case 'buy':
         if (!this.inv?.pay(R.BUYOUT)) return 'You have not the coin.';
         this.ends('bought');
@@ -319,12 +340,20 @@ export class Soldiering {
     return rank >= 3 ? 'Your family is known here. You will eat with the officers, and I am sorry for that.' : rank ? 'You have done this before. Good. Then I need not tell you about the feet.' : kind === 'season' ? 'One to hold, one to spare, and keep your feet dry. Everything else you will be told. Loudly.' : 'You are paid to stand where you are put. If you run, you are not paid. It is simpler than being a soldier.';
   }
 
+  /** The wanderer's own company, hired out for so long. */
+  private hires(a: Army, days: number): string {
+    this.signs(a, 'hired', { days, more: 1 });
+    Object.assign(this.d.v!, { band: true as const });
+    this.s.warband.b!.worked = this.now;
+    return `Let me see them. ... That one is holding it by the wrong end. Well, we have worse. Camp over there, by the ditch, and keep them away from my horses. ${days} days.`;
+  }
+
   /** At a barracks or keep of a realm at war (screens/place-scene.ts). */
   optionsAt(p: SitePlace): { id: string; label: string; why?: string }[] {
     if (!MUSTER.test(p.role ?? p.kind) || this.d.v) return [];
     const a = this.mustered();
     if (!a || this.s.desertion.wanted) return [];
-    const why = this.refused(a) ?? undefined, k = this.begins();
+    const why = this.refused(a) ?? (this.s.warband.own() ? 'You have a company of your own. Take it to the army\'s camp, and hire it out there.' : undefined), k = this.begins();
     return [
       { id: 'muster:join', label: `Take the coin of ${this.s.campaigns.name(a.realm)}, till winter (${moneyWords(R.RANKS[k].pay)} a week, as a ${R.RANKS[k].name})`, why },
       ...R.HIRE.map((h, i) => ({ id: `muster:hire:${i}`, label: `Hire yourself to the army for ${h.days} days (${moneyWords(R.hirePay(this.skill(this.armsSkill()), h.more))} a week)`, why })),
@@ -425,14 +454,45 @@ export class Soldiering {
     v.regard = Math.max(-50, Math.min(60, v.regard + regard));
     if (v.regard <= -25) return this.ends('out');
     if (v.kind !== 'season') return;
-    const k = R.rankFor(v.merit, v.regard, this.skill('leadership'), v.rank);
+    const k = R.rankFor(v.merit, v.regard, this.skill('leadership'), v.rank, this.fame());
     if (k <= v.rank) return;
     // (What was owed at the old rate is not paid at the new.)
     const owed = this.owed(v);
     v.rank = k;
     v.paid = this.now - (owed * 7 * DAY) / this.weekly(v);
     this.s.game.say(R.RANKS[k].told);
+    this.raised(k);
     this.s.reputation.deed('warrior', 3 + 2 * k, 3, { realm: this.realmRef(v.realm) });
+  }
+  /** How well the wanderer is known, as a warrior or a hero. */
+  private fame(): number {
+    const k = this.s.reputation.knownAll({ realm: this.realmRef(this.d.v!.realm) });
+    return Math.max(k.warrior, k.hero);
+  }
+  /** What goes with a rank: a company, and at the last the army. */
+  private raised(k: number): void {
+    const a = this.army(), v = this.d.v!;
+    if (!a) return;
+    if (k >= R.CAPTAIN && !this.s.warband.b) this.s.warband.grant(a, v.regard);
+    if (k >= R.MARSHAL && !this.s.command.leads()) this.s.command.takes(a);
+  }
+  /** At the head of a realm of one's own, and of its army when it has one (game/story/crown.ts). */
+  crowned(realm: number): void {
+    this.d.v = { army: '', realm, kind: 'crown', since: this.now, until: 1e15, rank: R.MARSHAL, merit: 0, regard: 0, paid: this.now, did: 0, free: this.now, leave: 1e15, band: true };
+  }
+  leads(army: string): void {
+    if (this.d.v?.kind === 'crown') this.d.v.army = army;
+  }
+  uncrowned(): void {
+    if (this.d.v?.kind !== 'crown') return;
+    const a = this.army();
+    this.s.warband.release();
+    this.s.command.ends(a);
+    this.d.v = null;
+  }
+  /** Relieved of the command of it (game/war/command.ts). */
+  relieved(): void {
+    this.ends('relieved');
   }
   /** Men given for an order: they go back when it is over. */
   private men(r: Resident): string {
@@ -513,7 +573,7 @@ export class Soldiering {
   }
   /** Deeds done in it, and what the officers think of them. */
   credit(merit: number, regard: number): void {
-    if (this.d.v && this.d.v.kind !== 'job') this.earns(merit, regard);
+    if (this.d.v && this.d.v.kind !== 'job' && this.d.v.kind !== 'crown') this.earns(merit, regard);
   }
   /** Some days to come back in, for one who could not help it. */
   excused(days: number): void {
@@ -530,10 +590,13 @@ export class Soldiering {
       if (!this.order()) this.d.v = null;
       return;
     }
+    if (v.kind === 'crown') return;
     if (!this.army()) {
       // Broken up: those left of it go to another of the realm's, if it has one and is still at war.
       const a = s.realms.atWar(v.realm) ? s.campaigns.d.armies.find((x) => x.realm === v.realm) : undefined;
       if (!a) return this.ends(s.realms.atWar(v.realm) ? 'broken' : 'peace');
+      s.command.ends(undefined);
+      if (v.rank >= R.MARSHAL) v.rank = R.CAPTAIN;
       v.army = a.id;
       v.leave = Math.max(v.leave, this.now + R.REPORT_D * DAY);
       const q = this.order();
@@ -560,13 +623,18 @@ export class Soldiering {
   /** One of an army struck by the wanderer (game/law/justice.ts). */
   struck(r: Resident): void {
     const x = this.armyOf(r);
-    if (x && this.d.v && x.a.id === this.d.v.army) this.ends('out');
+    if (x && this.d.v && this.d.v.kind !== 'crown' && x.a.id === this.d.v.army) this.ends('out');
   }
 
   private ends(how: Ending, badly = false): void {
     const v = this.d.v, s = this.s;
     if (!v) return;
     const name = s.campaigns.name(v.realm), owed = this.owed(v), days = Math.round((this.now - v.since) / DAY), q = this.order();
+    const led = this.army();
+    // (Where they are is asked while they still serve.)
+    if (v.band) s.warband.served(how === 'served' || how === 'peace' || how === 'broken');
+    s.warband.release();
+    s.command.ends(led);
     this.d.v = null;
     this.spoken = null;
     if (v.kind === 'job') {
@@ -589,6 +657,9 @@ export class Soldiering {
         s.game.say(`${how === 'served' ? 'Your term is out.' : how === 'peace' ? 'The war is over, and so is the army.' : `There is no army of ${name} left to be in.`} You have your discharge, with a seal on it.${coin}`);
         this.deed(v.realm, how === 'served' ? 'served out a term in its army' : 'served in its army', 12 + 4 * v.rank);
         s.reputation.deed('warrior', 4 + 2 * v.rank, 3, { realm: this.realmRef(v.realm) });
+        break;
+      case 'relieved':
+        this.deed(v.realm, 'had an army, and lost it again', -6);
         break;
       case 'bought':
         s.game.say(`You have bought your discharge.${coin}`);
@@ -614,19 +685,19 @@ export class Soldiering {
   /** For the journal's page of the war. */
   known(): { id: string; name: string; who: string; word: string; lines: string[] }[] {
     const v = this.d.v, s = this.s, out: ReturnType<Soldiering['known']> = [];
-    if (v && v.kind !== 'job') {
+    if (v && v.kind !== 'job' && v.kind !== 'crown') {
       const a = this.army(), km = a ? Math.round(this.away(a)) : 0, left = Math.max(0, Math.ceil((v.until - this.now) / DAY));
       out.push({
         id: 'service', name: `Your service with ${s.campaigns.name(v.realm)}`, who: this.title(v), word: a ? `Under ${a.by}, ${s.campaigns.doing(a)}${km > 1 ? `, ${km} km from here` : ''}.` : '',
         lines: [
           `${left} ${left === 1 ? 'day' : 'days'} of it left. ${cap(moneyWords(this.weekly(v)))} a week; ${this.owed(v) ? `${moneyWords(this.owed(v))} owed to you` : 'nothing owed yet'}.`,
           this.order() ? 'You have orders, and need not be there till they are done.' : v.absent !== undefined ? 'You are away without leave.' : this.now < v.leave ? `You may be away for ${Math.max(1, Math.ceil((v.leave - this.now) / DAY))} more ${v.leave - this.now > DAY ? 'days' : 'day'}.` : 'You are expected to be with them.',
-          ...(v.kind === 'season' ? [`${v.regard < 0 ? 'Your officers do not think much of you.' : v.regard < 12 ? 'Your officers know your name.' : v.regard < 30 ? 'Your officers think well of you.' : 'There are few your officers would sooner have.'} ${R.wanting(v.rank, v.merit, v.regard, this.skill('leadership')) ?? ''}`.trim()] : []),
+          ...(v.kind === 'season' ? [`${v.regard < 0 ? 'Your officers do not think much of you.' : v.regard < 12 ? 'Your officers know your name.' : v.regard < 30 ? 'Your officers think well of you.' : 'There are few your officers would sooner have.'} ${R.wanting(v.rank, v.merit, v.regard, this.skill('leadership'), this.fame()) ?? ''}`.trim()] : []),
         ],
       });
     }
     if (this.d.past.length) {
-      const how: Record<Ending, string> = { served: 'served your term', peace: 'served till the peace', bought: 'bought your discharge', broken: 'served till there was no army', walked: 'walked out on it', deserted: 'deserted', out: 'were turned out', job: '' };
+      const how: Record<Ending, string> = { relieved: 'were relieved of it', served: 'served your term', peace: 'served till the peace', bought: 'bought your discharge', broken: 'served till there was no army', walked: 'walked out on it', deserted: 'deserted', out: 'were turned out', job: '' };
       out.push({ id: 'served', name: 'Where you have served', who: `${this.d.past.length}`, word: '', lines: this.d.past.map((p) => `${cap(p.realm)}: ${p.hired ? 'hired' : R.RANKS[p.rank].name}, ${p.days} days; you ${how[p.how]}.`) });
     }
     return out;
@@ -641,12 +712,20 @@ export class Soldiering {
       this.s.toLocalAt(at.lon, at.lat);
       return `The camp of ${this.s.campaigns.name(a.realm)}.`;
     }
-    if (what === 'join' || what === 'joins') {
+    const w = this.s.warband;
+    if (what === 'company') return w.trial(40);
+    if (what === 'wagons') return ((w.b!.wagons!.due = this.now + DAY), (w.b!.wagons!.told = false), 'Tomorrow. (Shift+J.)');
+    if (what === 'unpaid') return ((w.b!.paidTo = this.now - 70 * DAY), 'They are owed for ten weeks.');
+    if (what === 'grudge') return ((w.d.grudges[0].next = this.now), 'They are on the road. (Out of doors, and out of town.)');
+    if (/^(joins?|captain|marshal)$/.test(what)) {
       if (!a) return 'There is no army.';
-      this.d.v = null;
+      if (this.d.v) this.ends('bought');
+      if (w.own() && what !== 'join' && what !== 'joins') return 'You have a company of your own.';
       this.signs(a, 'season');
-      this.d.v!.rank = what === 'joins' ? 2 : 0;
+      const k = (this.d.v!.rank = { join: 0, joins: 2, captain: R.CAPTAIN, marshal: R.MARSHAL }[what] ?? 0);
+      Object.assign(this.d.v!, { merit: R.RANKS[k].merit, regard: R.RANKS[k].regard });
       this.trial('camp');
+      this.raised(k);
       return `You are a ${R.RANKS[this.d.v!.rank].name} in the army of ${this.s.campaigns.name(a.realm)}, and in its camp.`;
     }
     if (what === 'storm') {

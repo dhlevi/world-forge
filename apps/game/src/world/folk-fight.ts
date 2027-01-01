@@ -169,7 +169,7 @@ export function seemName(r: Resident): string {
   const form = folkForm(r);
   if (form) return `the ${form.name}`;
   // (In a battle: game/war/battles.ts.)
-  if (r.p.homeId.startsWith('war:')) return r.p.homeId === 'war:mate' ? 'the man beside you' : 'a spearman';
+  if (r.p.homeId.startsWith('war:')) return ({ 'war:mate': 'the man beside you', 'war:sent': 'one of those sent for you', 'war:betrayed': 'one of your own' } as Record<string, string>)[r.p.homeId] ?? 'a spearman';
   if (r.p.template === 'bandit') return r.p.trade === 'pirate' ? 'the pirate' : 'the robber';
   if (r.p.keeperOf) return 'the keeper';
   if (isWatch(r)) return /soldier|man-at-arms|woman-at-arms/.test(r.p.trade) ? 'the soldier' : 'the guard';

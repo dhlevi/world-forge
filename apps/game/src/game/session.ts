@@ -137,6 +137,10 @@ import { Realms } from './economy/realms';
 import { Campaigns } from './war/campaigns';
 import { Aftermath } from './war/aftermath';
 import { Battles } from './war/battles';
+import { Crown } from './story/crown';
+import { Reign } from './story/reign';
+import { Command } from './war/command';
+import { Warband } from './war/warband';
 import { Sieges } from './war/sieges';
 import { Soldiering } from './war/soldiering';
 import { Coins } from './economy/coinage';
@@ -312,6 +316,8 @@ export interface SessionHost {
   notices?(site: SiteInfo): void;
   /** A battle with the wanderer in it: its window (screens/battle.ts). */
   battle?(): void;
+  /** The wanderer's company, and their army (screens/warband.ts). */
+  warband?(): void;
   /** A voyage by sea under way, its window opened again (screens/voyage.ts; a game loaded at sea). */
   voyage?(): void;
   /** The prayer window (screens/prayer.ts): at a shrine or altar, its offerings and calls. */
@@ -551,6 +557,12 @@ export class PlaySession {
   readonly aftermath: Aftermath = new Aftermath(this);
   /** Serving in an army: its camps, orders, rank and pay (game/war/soldiering.ts). */
   readonly soldiering: Soldiering = new Soldiering(this);
+  /** A company of soldiers under the wanderer (game/war/warband.ts); and the command of a whole army (game/war/command.ts). */
+  readonly warband: Warband = new Warband(this);
+  readonly command: Command = new Command(this);
+  /** The wanderer in a warlord's place (game/story/reign.ts), and a realm of their own after it (game/story/crown.ts). */
+  readonly reign: Reign = new Reign(this);
+  readonly crown: Crown = new Crown(this);
   /** A siege from both sides of the wall: its lines, and a day's work in it (game/war/sieges.ts). */
   readonly sieges: Sieges = new Sieges(this);
   /** A battle with the wanderer in it (game/war/battles.ts). */
@@ -1299,6 +1311,10 @@ export class PlaySession {
       this.aftermath.tick();
       this.soldiering.tick();
       this.battles.tick();
+      this.warband.tick();
+      this.command.tick();
+      this.reign.tick();
+      this.crown.tick();
       this.sieges.tick();
       this.living.tick(t);
     },

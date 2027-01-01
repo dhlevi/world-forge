@@ -506,6 +506,7 @@ export class Conversation {
     // A great foe's service: asked after, taken up, worked at, sold (game/story/service.ts).
     for (const o of this.s.service.options(this.r)) out.push({ ...o, why: o.why ?? talk });
     // An army's service: taken up, worked at, left (game/war/soldiering.ts).
+    if (this.s.warband.has(this.r.p.id)) out.push({ id: 'warband', label: 'How are they? (Your company)', why: null });
     for (const o of this.s.soldiering.options(this.r)) out.push({ ...o, why: o.why ?? talk });
     // What is to end the world, and what may be known against it (game/story/cataclysm.ts).
     for (const o of this.s.cataclysm.options(this.r)) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? talk });
@@ -709,6 +710,7 @@ export class Conversation {
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
         else if (/^(ct|dk):/.test(id)) this.say(this.s.cataclysm.choose(this.r, id));
         else if (id.startsWith('fe:')) this.fey(id);
+        else if (id === 'warband') this.s.host.warband?.();
         else if (/^so:(stay|siege)/.test(id)) {
           // (Days go by, and as often as not the army has moved: there is nobody left standing there to talk to.)
           this.note(this.s.soldiering.choose(this.r, id));

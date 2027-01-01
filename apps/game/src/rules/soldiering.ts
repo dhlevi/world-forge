@@ -21,17 +21,20 @@ export const RANKS: Rank[] = [
   { name: 'sergeant', merit: 50, regard: 12, lead: 20, pay: 30, men: 2, told: 'You are a sergeant. There are men you may take with you on an order, and a stick that goes with it.' },
   { name: 'ensign', merit: 95, regard: 20, lead: 32, pay: 50, men: 3, told: 'You are an ensign, and eat with the officers. The food is the same, and there are plates.' },
   { name: 'captain', merit: 160, regard: 30, lead: 45, pay: 90, men: 5, told: 'You are a captain. The marshal knows your name, and has begun to ask you what you think, which is worse.' },
+  { name: 'marshal', merit: 270, regard: 40, lead: 60, pay: 220, men: 5, told: 'You are marshal. Everyone stands up when you come in, and stays standing until you understand why.' },
 ];
+/** A captain is given a company (rules/warband.ts); and a marshal has to be somebody (known for a warrior, or a hero). */
+export const CAPTAIN = 4, MARSHAL = 5, KNOWN = 50;
 /** The highest rank that what one has done, and is thought, and can do, will bear; and the next, with what is wanting for it. */
-export function rankFor(merit: number, regard: number, lead: number, now = 0): number {
+export function rankFor(merit: number, regard: number, lead: number, now = 0, known = 0): number {
   let k = now;
-  while (k + 1 < RANKS.length && merit >= RANKS[k + 1].merit && regard >= RANKS[k + 1].regard && lead >= RANKS[k + 1].lead) k++;
+  while (k + 1 < RANKS.length && merit >= RANKS[k + 1].merit && regard >= RANKS[k + 1].regard && lead >= RANKS[k + 1].lead && (k + 1 < MARSHAL || known >= KNOWN)) k++;
   return k;
 }
-export function wanting(rank: number, merit: number, regard: number, lead: number): string | null {
+export function wanting(rank: number, merit: number, regard: number, lead: number, known = 0): string | null {
   const n = RANKS[rank + 1];
   if (!n) return null;
-  const out = [...(merit < n.merit ? [merit > n.merit * 0.7 ? 'a little more done' : 'more done'] : []), ...(regard < n.regard ? ['to be better thought of by your officers'] : []), ...(lead < n.lead ? [`more Leadership (${n.lead})`] : [])];
+  const out = [...(merit < n.merit ? [merit > n.merit * 0.7 ? 'a little more done' : 'more done'] : []), ...(regard < n.regard ? ['to be better thought of by your officers'] : []), ...(lead < n.lead ? [`more Leadership (${n.lead})`] : []), ...(rank + 1 === MARSHAL && known < KNOWN ? ['a name that is known further off than the next tent'] : [])];
   return out.length ? `To be ${/^e/.test(n.name) ? 'an' : 'a'} ${n.name} you want ${out.join(', and ')}.` : null;
 }
 /** Where one begins: by birth, or by the soldier's trade one had before (the rank reached in it). */
@@ -68,6 +71,8 @@ export const ORDERS: Record<string, Order> = {
   ar_store: { rank: 1, merit: 12, regard: 4 },
   ar_runaway: { rank: 1, merit: 9, regard: 3 },
   ar_rescue: { rank: 2, merit: 16, regard: 6 },
+  // (Not given out: the wagons of one's own company, game/war/warband.ts.)
+  ar_convoy: { rank: 99, merit: 0, regard: 0 },
 };
 /** An order let go or botched, or lied about and found out. */
 export const ILL = { failed: [-3, -5], botched: [0, -2], caught: [-4, -12] } as const;

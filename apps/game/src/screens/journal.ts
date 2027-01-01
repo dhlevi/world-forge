@@ -65,7 +65,7 @@ export class JournalScreen extends Screen {
   /** The great foes at work, as far as is known, and those past (game/story/menaces.ts). */
   get foes() {
     void this.state.version;
-    return [...this.play.session.cataclysm.known(), ...this.play.session.menaces.known(), ...this.play.session.fey.known()];
+    return [...this.play.session.reign.known(), ...this.play.session.crown.known(), ...this.play.session.cataclysm.known(), ...this.play.session.menaces.known(), ...this.play.session.fey.known()];
   }
 
   /** The wars of the realm the wanderer is in (game/war/campaigns.ts). */

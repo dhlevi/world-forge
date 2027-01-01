@@ -556,7 +556,7 @@ onBeforeUnmount(() => {
       :herbs="session.herbs"
       :wayfaring="session.wayfaring"
       :camps="session.campsAway"
-      :destinations="() => [...session.quests.destinations(), ...session.rivals.destinations(), ...session.menaces.destinations(), ...session.campaigns.destinations(), ...session.cataclysm.destinations(), ...session.fey.courts.destinations()]"
+      :destinations="() => [...session.quests.destinations(), ...session.rivals.destinations(), ...session.menaces.destinations(), ...session.campaigns.destinations(), ...session.warband.destinations(), ...session.cataclysm.destinations(), ...session.fey.courts.destinations()]"
       :magic-marks="() => session.magic.looseEnds.marks()"
       :left-marks="() => session.traces.marks()"
       :fire-marks="() => session.fires.travelMarks()"
@@ -638,6 +638,7 @@ onBeforeUnmount(() => {
         <button v-if="st.mode === 'local' && hud.here" @click="screen.openPlaceScene()">{{ hud.here.name }} <kbd>Enter</kbd></button>
         <button v-if="st.mode === 'local' && hud.halls" @click="screen.openCity(`${hud.halls.id}~halls`)">View the halls of {{ hud.halls.name }} <kbd>V</kbd></button>
         <button v-else-if="st.mode === 'local' && hud.town" @click="screen.openCity(hud.town.id)">View {{ hud.town.name }} <kbd>V</kbd></button>
+        <button v-if="(session.warband.b || session.reign.d.offer || session.crown.d) && (st.mode === 'local' || st.mode === 'travel')" @click="session.host.warband?.()">Your company <kbd>Shift+J</kbd></button>
         <button @click="screen.showKeys()">Keys <kbd>?</kbd></button>
       </div>
       <div class="foot">

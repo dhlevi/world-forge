@@ -38,6 +38,10 @@ export function exportParts(s: PlaySession): SaveParts {
     soldiering: s.soldiering.export(),
     battle: s.battles.export(),
     sieges: s.sieges.export(),
+    warband: s.warband.export(),
+    command: s.command.export(),
+    reign: s.reign.export(),
+    crown: s.crown.export(),
     cataclysm: s.cataclysm.export(),
     fey: s.fey.export(),
     survey: s.survey.export(),
@@ -87,6 +91,10 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.soldiering.import(r?.soldiering);
   s.battles.import(r?.battle);
   s.sieges.import(r?.sieges);
+  s.warband.import(r?.warband);
+  s.command.import(r?.command);
+  s.reign.import(r?.reign);
+  s.crown.import(r?.crown);
   s.cataclysm.import(r?.cataclysm);
   s.fey.import(r?.fey);
   s.survey.import(r?.survey);

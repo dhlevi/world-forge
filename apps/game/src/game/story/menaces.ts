@@ -70,6 +70,8 @@ export interface Menace {
   gate?: boolean;
   trap?: boolean;
   told?: boolean;
+  /** The wanderer's own (game/story/reign.ts): it goes by no clock, and has no camps but their company's. */
+  mine?: true;
 }
 export interface MenacesData {
   list: Menace[];
@@ -169,6 +171,14 @@ export class Menaces {
     return m;
   }
 
+  /** The wanderer's own, upon a town, at a step of it; with what was burnt before (game/story/reign.ts). */
+  takes(town: string, who: Menace['who'], step: number, burnt: Menace['burnt']): Menace | null {
+    const m = this.begin([0, 1e5], town);
+    if (!m) return null;
+    Object.assign(m, { who, mine: true, known: true, heard: step, step, next: Infinity, raidAt: Infinity, tryAt: Infinity, burnt: [...burnt], camps: m.camps.map((c) => ({ ...c, broken: this.now })) });
+    return m;
+  }
+
   // ---- As the days go ---------------------------------------------------------------------------------
 
   tick(now: number): void {
@@ -181,6 +191,7 @@ export class Menaces {
     }
     this.s.service.tick(now);
     for (const m of this.active()) {
+      if (m.mine) continue;
       if (now >= m.next) this.forward(m);
       if (m.over) continue;
       if (now >= m.raidAt) this.raids(m);
@@ -390,6 +401,7 @@ export class Menaces {
     const e = { s }, [lon, lat] = s.travel.party();
     for (const m of this.d.list) for (const b of m.burnt) if (!b.scarred && this.now - b.t < EMPTY_D * DAY && kmBetween(lon, lat, b.lon, b.lat) < 0.2) this.scar(b);
     for (const m of this.active()) {
+      if (m.mine) continue;
       if (m.raid) this.raidGoes(m);
       for (const c of m.camps) {
         if (c.broken !== undefined || m.over || kmBetween(lon, lat, c.lon, c.lat) > 0.4) continue;
@@ -429,6 +441,8 @@ export class Menaces {
   }
   /** A captain, or it itself, dead, on their knees or run: with them goes the camp. */
   private broken(m: Menace, c: MenaceCamp, how: 'dead' | 'yielded' | 'fled'): void {
+    // (Those of them who are still on their feet, to see it.)
+    const left = c.id === 'seat' ? (c.c.folk ?? []).map((p) => residentOf({ s: this.s }, p.id)).filter((x): x is Resident => !!x && x.p.id !== c.who.id && x.present && !x.plight) : [];
     const g = this.s.game, x = c.who, he = x.female ? 'she' : 'he';
     c.broken = this.now;
     c.mine = true;
@@ -441,7 +455,12 @@ export class Menaces {
     this.s.player?.get(Inventory)?.earn(got);
     this.s.player?.changed();
     if (seat) {
-      g.say(`${said}. It is over: those who are left look at each other, and at the gate. In the tent is what they took, ${got} copper of it in coin.`);
+      g.say(`${said}. In the tent is what they took, ${got} copper of it in coin.`);
+      if (how !== 'fled' && this.s.reign.slain(m, left.length)) {
+        for (const x of left) if (x.fight) this.s.people.release(x);
+        return;
+      }
+      g.say('It is over: those who are left look at each other, and at the gate.');
       return this.end(m, 'you');
     }
     g.say(`${said}. The rest will not stay without ${he === 'she' ? 'her' : 'him'}. You find ${got} copper in a box, with the tallies.`);
@@ -510,6 +529,7 @@ export class Menaces {
     const s = this.s, w = this.words(m), who = `${m.who.name}, called ${m.who.by}`;
     m.over = { t: this.now, how, ...(by ? { by: s.rivals.called(by) } : {}) };
     m.raid = undefined;
+    const rank = m.serve && !m.serve.over ? s.service.rank(m) : 0;
     s.service.over(m, 'ended', `There is nobody left to serve.`);
     for (const c of m.camps) c.c.folk = undefined;
     // Others stop looking (the one who did it is told of by their own trade).
@@ -529,9 +549,13 @@ export class Menaces {
     }
     s.markets.stir();
     this.word(m, this.ending(m, w));
+    if (how === 'rival' || how === 'realm' || how === 'spent') s.reign.fell(m, rank);
   }
   private ending(m: Menace, w = this.words(m)): string {
     const who = `${m.who.name}, called ${m.who.by}`, o = m.over!;
+    if (o.how === 'left') return `${who}, has gone from the roads about ${m.town.name}. Nobody knows why, and nobody is asking.`;
+    if (o.how === 'crowned') return `${who}, is a crowned head now, and lives in the council house of ${m.town.name}. The tolls are called customs.`;
+    if (o.how === 'taken') return `${who}, is dead, and somebody else is sitting in ${w.his} chair.`;
     return o.how === 'you' ? `${who}, is finished. You did that.`
       : o.how === 'rival' ? `${who}, is dead. ${cap(o.by ?? 'somebody')}, walked into ${m.town.name} with ${w.his} hat.`
         : o.how === 'realm' ? `${who}, came against ${m.town.name}, and found the realm's spears waiting. ${w.He} is over the north gate, and does not look well.`
@@ -609,7 +633,7 @@ export class Menaces {
     const s = this.s, out: Quest[] = [], c = s.quests.countryOf(site.id);
     if (!c) return out;
     for (const m of this.active()) {
-      if (m.step < 1 || kmBetween(site.lon, site.lat, m.town.lon, m.town.lat) > POSTED_KM) continue;
+      if (m.mine || m.step < 1 || kmBetween(site.lon, site.lat, m.town.lon, m.town.lat) > POSTED_KM) continue;
       const own = m.town.id === site.id;
       // (Nobody in a town it holds would dare.)
       if (this.won(m) && own) continue;
@@ -644,11 +668,11 @@ export class Menaces {
   }
   /** Its places the wanderer knows of (the travel map's list). */
   destinations(): { id: string; name: string; note: string; lon: number; lat: number }[] {
-    return this.active().flatMap((m) => m.camps.filter((c) => c.known && c.broken === undefined).map((c) => ({ id: `${m.id}:${c.id}`, name: cap(c.name), note: c.id === 'seat' ? `${m.who.name}, called ${m.who.by}` : `${c.who.name}, for ${m.who.by}`, lon: c.lon, lat: c.lat })));
+    return this.active().filter((m) => !m.mine).flatMap((m) => m.camps.filter((c) => c.known && c.broken === undefined).map((c) => ({ id: `${m.id}:${c.id}`, name: cap(c.name), note: c.id === 'seat' ? `${m.who.name}, called ${m.who.by}` : `${c.who.name}, for ${m.who.by}`, lon: c.lon, lat: c.lat })));
   }
   /** Those heard of, for the journal. */
   known(): { id: string; name: string; who: string; word: string; lines: string[] }[] {
-    return [...this.d.list].reverse().filter((m) => m.known).map((m) => ({
+    return [...this.d.list].reverse().filter((m) => m.known && !m.mine).map((m) => ({
       id: m.id, name: `${m.who.name}, called ${m.who.by}`, who: `${KINDS[m.kind].word}, about ${m.town.name}`,
       word: m.over ? this.ending(m) : `${cap(this.step(m).word)}. ${m.strength >= 80 ? 'Stronger than anything the country has to send.' : m.strength >= 55 ? 'Strong enough to do what they say.' : m.strength >= 30 ? 'Not what they were.' : 'Down to the last few who have nowhere else to go.'}`,
       lines: [
@@ -668,6 +692,7 @@ export class Menaces {
   import(d: MenacesData | undefined): void {
     this.d = d?.list ? (JSON.parse(JSON.stringify(d)) as MenacesData) : { list: [], n: 0, day: -1 };
     for (const m of this.d.list) {
+      if (m.next < 0) m.next = Infinity;
       if (m.raidAt < 0) m.raidAt = Infinity;
       if (m.tryAt < 0) m.tryAt = Infinity;
       if (!m.over) background(this.s.quests.prepare(m.town.id, m.town.lon, m.town.lat), 'the game');

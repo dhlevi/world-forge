@@ -71,6 +71,8 @@ const SETS: Record<string, [number, number, string][]> = {
     ...[-9, -6].flatMap((y) => [-12, -9, -6, -3, 3, 6, 9, 12].map((x): [number, number, string] => [x, y, 'tent'])), ...[-3, 0, 3, 6].flatMap((y) => [-12, -10, 10, 12].map((x): [number, number, string] => [x, y, 'tent'])),
     [0, 0, 'campfire'], [-6, 3, 'campfire'], [6, 3, 'campfire'], [-6, -3, 'campfire'], [6, -3, 'campfire'], [0, -6, 'tent'], [2, -4, 'rack'], [-2, -4, 'rack'], [-3, 9, 'wagon'], [1, 9, 'wagon'], [8, 9, 'wagon'], [-1, 8, 'crate'], [4, 9, 'barrel'], [5, 9, 'sack'], [3, 8, 'crate'],
   ],
+  // (The wanderer's own company: game/war/warband.ts.)
+  company: [...[-6, -3, 0, 3, 6].flatMap((x): [number, number, string][] => [[x, -6, 'tent'], [x, 6, 'tent']]), [0, 0, 'campfire'], [-5, 2, 'campfire'], [-4, -3, 'rack'], [7, 1, 'wagon'], [7, -2, 'wagon'], [6, 3, 'crate'], [5, 4, 'sack'], [-7, 2, 'barrel']],
   store: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [-6, 4, 'crate'], [0, 7, 'barrel'], [6, 5, 'crate'], [6, -6, 'wagon']],
 };
 /** The things of a store that are burnt or spoilt. */

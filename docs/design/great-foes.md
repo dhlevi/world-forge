@@ -187,15 +187,55 @@ foe it is under (`Menace.serve`), so games already begun have it.
 
 Not built: a camp of one's own as a captain (it comes with armies, N65).
 
-## Later: lieutenant, and taking the place
+## Later: lieutenant, and the other places
 
 Each needs what comes before it.
 
 - **Armies:** bodies of men on the travel map, with numbers, food and spirit; the wanderer's own among them. A captain becomes a lieutenant
   with a real command, and towns can be besieged and held.
-- **Taking its place:** by killing him before his men, by being the one they choose when he falls, or by raising a band alone. Then his
-  clock is yours: the same steps, taken when you choose, with tolls to live on, captains who may turn on you, and rivals and realms who
-  come for you as they came for him. A lich's or a prophet's place could be taken in the same way, much later.
+- **Taking its place:** built for the warlord (below). A lich's or a prophet's place could be taken in the same way, much later.
+
+## Taking a warlord's place, as built (N66, 1 January 2027)
+
+`rules/reign.ts` (numbers), `game/story/reign.ts` (the place), `game/story/crown.ts` (the kingdom), `game/war/comers.ts` (those who come upon one).
+All of it is done in the company's window (Shift+J).
+
+**Three ways to it.** None while sworn to an army or leading a realm's company.
+
+- He is killed, or yields, in his hold, with two or more of his men alive there. They stop, and wait for two hours. Leadership or Intimidation,
+  difficulty 28 for one who was sworn to him and 46 for a stranger. Failed, or not tried, they scatter as before.
+- He falls to a realm, a rival or time, and the wanderer was captain or higher. They come and ask; the offer stands three days.
+- A company of one's own, 20 or more, within 40 km of a town that no warlord is upon.
+
+His men become the wanderer's company, with his captains as its captain and sergeant.
+
+**His steps, when the wanderer chooses.**
+
+- Tolls come in every day, by the town's size and the men on the roads (full at 40). Wages and food come out of the chest first.
+- A village can be made to give what it has, be burnt, or pay to be let alone: one every two days. Each one dealt with takes some men off the town's walls.
+- The town can be marched on. The window gives the odds. A man at the gate can be bought (200 copper, Deception), and then the wall counts for nothing.
+  The battle is fought in the battle window, as an army's is.
+
+**Wanted dead** (0 to 100). It goes up with each of these, most for a town, and wears off by one in three days. It sets how often somebody comes: every
+two weeks at the least of it, every three days at the most. Hunters for the price (one may yield); from 30, heroes, who take no prisoners; from 45, the realm's
+soldiers against the whole band. It stays after the roads are given up.
+
+**Those nearest.** The captain and the sergeant are each more or less true. Victories and presents help; defeats, and wages not paid, do not. Under 32 there is
+a warning, and then each day about one chance in seventeen: a knife, if the wanderer is there, and a third of the men and most of the chest gone.
+
+**A town taken** can be emptied and left, held (its taxes too, and soldiers sent to have it back), or made a kingdom.
+
+**The kingdom** is a realm like any other on the map, at war from its first day with the one it was part of.
+
+- It raises its army as other realms do, and the wanderer commands it as a marshal does, with no court to please. More can be called up for coin.
+- Towns pay each week, by light, fair or hard taxes. The army's keep and the company's wages come out of it. An empty treasury loses men.
+- Each town has a temper. Hard taxes, war and levies make it worse; feasts and light taxes better. Near rising, it may go back to its old realm, unless the army
+  lies in it.
+- Peace can be asked for every ten days; war can be declared on a neighbour. The kingdom ends with its last town, or when the crown is put down.
+
+F8: his men come to you; the town is yours; somebody comes; everybody comes; one of those nearest turns.
+
+Not built: a lich's or a prophet's place; a lieutenant with a command; a court, heirs, laws and officers for the kingdom.
 
 ## The order
 
@@ -203,4 +243,4 @@ Each needs what comes before it.
 2. **N61b, the cataclysm's clock, and the endless winter.** Built 31 December 2026.
 3. **N61c, the empire of the dead,** with the lich to be served or ended. Built 31 December 2026.
 4. **N61d, the blight and the waking god.** Built 31 December 2026.
-5. **N65, armies;** then **N66, taking a great foe's place.**
+5. **N65, armies;** then **N66, taking a great foe's place.** Both built 1 January 2027, N66 for the warlord only.

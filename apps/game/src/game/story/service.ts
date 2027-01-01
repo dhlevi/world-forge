@@ -123,7 +123,7 @@ export class Service {
     }
     // (Before he shows himself, by the notice nobody has signed; after, he is known of.)
     for (const x of this.s.menaces.active()) {
-      if (x.serve || x.asked !== undefined || this.s.menaces.won(x) || kmBetween(lon, lat, x.town.lon, x.town.lat) > 70 || !(x.known || (x.step === 0 && x.read))) continue;
+      if (x.mine || x.serve || x.asked !== undefined || this.s.menaces.won(x) || kmBetween(lon, lat, x.town.lon, x.town.lat) > 70 || !(x.known || (x.step === 0 && x.read))) continue;
       out.push({ id: `sv:ask:${x.id}`, label: `Where would one go, who wanted work of ${x.who.by}?`, why: isWatch(r) ? 'It is not a thing to ask the watch.' : null });
     }
     return out;

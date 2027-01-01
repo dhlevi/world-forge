@@ -74,6 +74,13 @@ export const SOLDIER_JOBS: Template[] = [
     ],
   },
   {
+    ...base, id: 'ar_convoy', title: 'The wagons at {wagon}', text: 'They have stopped for the day at {wagon}, {wagonKm} km to the {wagonDir}, and {foe} knows it as well as we do. Get there, and stay by them until they are fit to move.',
+    start: 'hold', days: 3, reward: { base: 0, regard: 3 }, roles: { giver: GIVER, wagon: spot('wagon') },
+    beats: [
+      { id: 'hold', kind: 'confrontation', title: 'By the wagons', tasks: [{ type: 'protect', role: 'wagon', spot: 'wagon', set: 'wagon', keeper: 'carter', allies: 3, foes: [3, 4], waves: 2, hours: 4, label: 'Keep the wagons at {wagon} until they can move' }], next: 'done' }, DONE,
+    ],
+  },
+  {
     ...base, id: 'ar_rescue', title: 'Taken on the road', text: 'One of our own was taken, {captive}, and {foe}\'s people have them at {camp}, {campKm} km to the {campDir}, till somebody decides what they are worth. I have decided. Go and get them.',
     start: 'free', days: 6, reward: { base: 60, regard: 12, noPayOn }, roles: { giver: GIVER, camp: spot('camp'), captive: CAPTIVE },
     beats: [

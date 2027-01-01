@@ -5,8 +5,8 @@
  */
 
 export type Kind = 'warlord';
-/** How it ended: brought down by the wanderer, by another in the trade, or by the realm; come to nothing; or had its way, and fell apart in time. */
-export type Over = 'you' | 'rival' | 'realm' | 'nothing' | 'spent';
+/** How it ended: brought down by the wanderer, by another in the trade, or by the realm; come to nothing; or had its way, and fell apart in time. Its place taken by the wanderer (game/story/reign.ts); and, the wanderer's own, left, or made a crown. */
+export type Over = 'you' | 'rival' | 'realm' | 'nothing' | 'spent' | 'taken' | 'left' | 'crowned';
 
 export interface Step {
   /** Days before the next. */

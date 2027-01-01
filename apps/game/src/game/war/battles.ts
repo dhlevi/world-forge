@@ -20,6 +20,7 @@ import { Inventory } from '../../actors/items/inventory';
 import { makeItem } from '../../actors/items/item';
 import { chanceWord, missilesOf } from '../../rules/ranged';
 import * as B from '../../rules/battle';
+import { PLACES, PLANS, type Place } from '../../rules/warband';
 import { cap, chebXY, DAY } from '../../util';
 import type { PlacedPerson } from '../../worker/protocol';
 import { healthOf } from '../../world/folk-fight';
@@ -47,7 +48,7 @@ export interface Battle {
   friend: string;
   seed: number;
   turn: number;
-  stage: 'moment' | 'fray' | 'taken' | 'sack' | 'fallen' | 'over';
+  stage: 'plan' | 'place' | 'lead' | 'moment' | 'fray' | 'taken' | 'sack' | 'fallen' | 'over';
   done: string[];
   /** What has come of the moments: their worth, and their weight. */
   score: [number, number];
@@ -55,6 +56,12 @@ export interface Battle {
   regard: number;
   log: string[];
   fray?: Fray;
+  /** The wanderer's company in it: where it stands, and how it is led; and what that, and the marshal's plan, add. */
+  band?: { place: string; grade?: Grade };
+  lean?: number;
+  /** A fight of the wanderer's own, and no army's (game/story/reign.ts): what it is for, and what the two sides are called. */
+  cause?: 'march' | 'column';
+  names?: [string, string];
 }
 export interface Said { id: string; label: string; why: string | null }
 
@@ -120,9 +127,57 @@ export class Battles {
     this.b.log.push(side === 'field' ? `${cap(c.name(foe))} is across the field, by ${m.name}: some ${n(men[1])} of them, and ${n(men[0])} of you. It has been light for an hour. Nobody has had breakfast.`
       : side === 'storm' ? `The walls of ${m.name} are to be tried today. There are some ${n(men[1])} behind them, and ${n(men[0])} of you, and the ladders are already carried up. Somebody has measured them. You hope it was done twice.`
         : `The bells of ${m.name} start all at once, and do not stop. ${cap(c.name(foe))} is coming at the wall: ${n(men[1])} of them, and ${n(men[0])} on it who have drawn a spear. The rest is whoever is in the street. You are in the street.`);
+    this.opens();
     s.travel.stop();
     s.game.say(side === 'wall' ? `${m.name} is being stormed!` : side === 'storm' ? `The walls of ${m.name} are to be stormed.` : `There is to be a battle, by ${m.name}.`);
     s.host.battle?.();
+  }
+
+  /** A fight of the wanderer's own men (game/story/reign.ts). */
+  own(o: { side: B.Side; men: [number, number]; names: [string, string]; town: { id: string; name: string }; cause: 'march' | 'column'; log: string }): void {
+    const s = this.s, seed = hashString(`${s.o.settings.seed}#own#${Math.floor(this.now)}`);
+    this.b = { side: o.side, own: -1, foe: s.markets.at(o.town.id)?.realm ?? -1, town: o.town, men: o.men, names: o.names, cause: o.cause, seed, turn: 0, stage: 'moment', done: [], score: [0, 0], merit: 0, regard: 0, friend: personName(s.townCulture() ?? 0, false, mulberry32(seed)).given, log: [o.log] };
+    this.opens();
+    s.travel.stop();
+    s.host.battle?.();
+  }
+
+  // ---- Before it --------------------------------------------------------------------------------------------
+
+  /** First the marshal's plan, if the wanderer is that; then where their company is to stand, if they have one there; then the fight. */
+  private opens(): void {
+    const b = this.b!, s = this.s;
+    b.stage = b.lean === undefined && b.side !== 'wall' && s.command.army()?.id === b.army && !!b.army ? 'plan' : !b.band && s.warband.there(b.army) ? 'place' : 'moment';
+  }
+  private places(): Record<string, Place> {
+    return PLACES[this.b!.side];
+  }
+  private before(id: string): void {
+    const b = this.b!, s = this.s;
+    if (b.stage === 'plan') {
+      const x = s.command.plans(b.side as 'field' | 'storm', id);
+      b.lean = x.lean;
+      b.log.push(x.text);
+      s.soldiering.credit(x.lean > 0 ? 6 : 1, 0);
+      return this.opens();
+    }
+    if (b.stage === 'place') {
+      b.band = { place: id };
+      if (s.warband.officer('captain')) b.stage = 'lead';
+      else this.leads('you');
+      return;
+    }
+    this.leads(id as 'you' | 'captain');
+  }
+  private leads(by: 'you' | 'captain'): void {
+    const b = this.b!, s = this.s, p = this.places()[b.band!.place], g = s.warband.led(p, by), who = by === 'captain' ? s.warband.officer('captain')!.p.given : '';
+    b.band!.grade = g;
+    // (Where there is nobody but them, it is only how well it is done that counts.)
+    b.lean = (b.lean ?? 0) + (b.cause ? 0.2 * B.WENT[g] * p.weight : s.warband.lean(p, g, b.men[0]));
+    const ok = g === 'fine' || g === 'success';
+    b.log.push(by === 'you' ? (ok ? 'You say where they are to stand, and what they are to do when it goes wrong, and they look as if they had understood it.' : 'You say where they are to stand. Some of them go and stand there.') : ok ? `${who} takes them off, without raising ${s.warband.officer('captain')!.p.female ? 'her' : 'his'} voice once.` : `${who} takes them off. You can hear the shouting for some time.`);
+    if (by === 'you') b.merit += 3 * B.EARNED[g];
+    b.stage = 'moment';
   }
 
   // ---- The moments ------------------------------------------------------------------------------------------
@@ -130,7 +185,7 @@ export class Battles {
   /** Whether the wanderer has a say: by rank, or by name. */
   asked(): boolean {
     const v = this.s.soldiering.d.v;
-    return (v?.kind === 'season' && v.rank >= B.ASKED_RANK) || this.legend() || this.s.reputation.knownAll().warrior >= 60;
+    return (v?.kind === 'season' && v.rank >= B.ASKED_RANK) || !!v?.band || !!this.b?.band || this.legend() || this.s.reputation.knownAll().warrior >= 60;
   }
   private can(w: B.Way): boolean {
     const v = this.s.soldiering.d.v;
@@ -163,6 +218,12 @@ export class Battles {
     if (!b) return [];
     const on = (id: string, label: string, why: string | null = null): Said => ({ id, label, why });
     switch (b.stage) {
+      case 'plan': return Object.entries(PLANS[b.side as 'field' | 'storm']).map(([id, x]) => on(id, `${x.label} (${this.odds('leadership', x.dc)})`));
+      case 'place': return Object.entries(this.places()).map(([id, x]) => on(id, x.label));
+      case 'lead': {
+        const c = this.s.warband.officer('captain')!.p;
+        return [on('you', `Lead them yourself (${this.odds('leadership', this.places()[b.band!.place].dc)})`), on('captain', `Leave them to ${c.given}, and go where you are wanted`)];
+      }
       case 'moment': {
         const hang = on('hang', `Find something to do at the back (${this.odds('sneak', B.HANG.dc)})`);
         if (b.turn === B.FIGHT_AT) return [on('close', b.side === 'field' ? 'They are here. (Fought on the ground, with those beside you)' : b.side === 'storm' ? 'They come out at you. (Fought on the ground, with those beside you)' : 'They are over, and in the street. (Fought on the ground, with those beside you)'), hang];
@@ -184,6 +245,9 @@ export class Battles {
   /** What is being asked now: the order, for those who get orders. */
   asks(): string {
     const b = this.b;
+    if (b?.stage === 'plan') return 'They are all looking at you, and somebody has put a stone on each corner of the map.';
+    if (b?.stage === 'place') return `Where is ${this.s.warband.b?.name ?? 'your company'} to stand?`;
+    if (b?.stage === 'lead') return 'And who is to lead it?';
     if (!b || b.stage !== 'moment' || b.turn === B.FIGHT_AT) return '';
     const [id] = this.ways();
     return this.asked() ? 'You have a moment, and may do one thing with it.' : id ? `"${this.words(B.WAYS[id].told)}"` : '';
@@ -192,6 +256,7 @@ export class Battles {
   answer(id: string): void {
     const b = this.b, s = this.s, p = s.player;
     if (!b || !p || !this.options().some((o) => o.id === id && !o.why)) return;
+    if (b.stage === 'plan' || b.stage === 'place' || b.stage === 'lead') return this.before(id);
     if (b.stage === 'taken') return this.freed(id);
     if (b.stage === 'sack') return this.sacks(id);
     if (b.stage === 'fallen') return this.hides(id);
@@ -258,9 +323,11 @@ export class Battles {
       this.folk = [];
       const put = (part: 'mate' | 'foe', n: number, far: number): void => {
         const mid = { x: g.px + Math.round(Math.cos(way) * far), y: g.py + Math.round(Math.sin(way) * far), z: null }, realm = part === 'mate' ? b.own : b.foe;
+        // (Those beside one who has a company are of it.)
+        const mine = part === 'mate' && b.band ? s.warband.beside() : [];
         for (let i = 0; i < n; i++) {
-          const base = someone({ s }, `battle:${b.seed}`, part, i, 'spearman', mid), good = Math.min(65, 30 + Math.floor(rnd() * 16) + (i ? 0 : 10) + (part === 'foe' ? B.edge(b.men[0], b.men[1]) : 0));
-          const p: PlacedPerson = { ...base, culture: s.realms.realm(realm)?.culture ?? base.culture, female: false, skill: good, homeId: `war:${part}`, household: `the army of ${s.campaigns.name(realm)}`, ...(part === 'foe' ? { template: 'bandit' as const } : {}) };
+          const base = mine[i] ?? someone({ s }, `battle:${b.seed}`, part, i, 'spearman', mid), good = Math.min(65, 30 + Math.floor(rnd() * 16) + (i ? 0 : 10) + (part === 'foe' ? B.edge(b.men[0], b.men[1]) : 0));
+          const p: PlacedPerson = { ...base, ...(mine[i] ? { plan: [{ from: 0, to: 24, act: 'work', place: 'out', at: mid }], home: mid, at: mid } : { culture: s.realms.realm(realm)?.culture ?? base.culture, female: false }), skill: Math.max(good, mine[i]?.skill ?? 0), homeId: `war:${part}`, household: `the army of ${s.campaigns.name(realm)}`, ...(part === 'foe' ? { template: 'bandit' as const } : {}) };
           const r = s.people.bring(p, g, mid, 0, 5, rnd);
           if (!r) continue;
           const inv = r.actor.get(Inventory), arm = rnd() < 0.6 ? 'spear' : 'sword';
@@ -405,14 +472,16 @@ export class Battles {
 
   private ends(): void {
     const b = this.b!, s = this.s, score = b.score[1] ? Math.max(-1, Math.min(1, b.score[0] / b.score[1])) : 0, far = B.reach(this.level(this.best(ARMS)), this.mage() ? this.level(this.best(SPELLS)) : 0);
-    const first = s.campaigns.d.pending?.a === b.army, r = s.campaigns.settle(far * score * (first ? 1 : -1)), won = r !== null && r === first, name = s.campaigns.name(b.own), sacked = s.campaigns.d.sacked[b.town.id], sack = b.side !== 'field' && sacked !== undefined && this.now - sacked < 2 * DAY;
+    const lean = Math.max(-0.4, Math.min(0.6, far * score + (b.lean ?? 0))), first = !!b.cause || s.campaigns.d.pending?.a === b.army, r = b.cause ? s.reign.settles(b.cause, b.men, lean) : s.campaigns.settle(lean * (first ? 1 : -1)), won = r !== null && r === first, name = b.names?.[0] ?? s.campaigns.name(b.own), sacked = s.campaigns.d.sacked[b.town.id], sack = !b.cause && b.side !== 'field' && sacked !== undefined && this.now - sacked < 2 * DAY;
     const told = score > 0.5 ? ' There are people who will say that they saw you.' : '';
     b.log.push(r === null ? 'It comes to nothing. Both sides go home, and each says that it was the other.'
       : b.side === 'field' ? (won ? `They go back, and then they go. ${cap(name)} has the field, and all that is on it.${told}` : `It is lost some time in the afternoon. Nobody tells you. You find that you are walking, and that everyone is.${told}`)
-        : b.side === 'storm' ? (won ? `The gate is open. ${b.town.name} is ${name}'s.${told}` : `They call it off. There are fewer to carry the ladders back.${told}`)
+        : b.side === 'storm' ? (won ? `The gate is open. ${b.town.name} is ${b.cause ? 'yours' : `${name}'s`}.${told}` : `They call it off. There are fewer to carry the ladders back.${told}`)
           : won ? `They go back to their fires. The wall is where it was. Somebody rings the bells again, and this time it is different.${told}` : `They are in. ${b.town.name} is ${s.campaigns.name(b.foe)}'s, and you are in it.`);
+    if (b.band?.grade) b.log.push(s.warband.aftermath(this.places()[b.band.place], b.band.grade, won));
     if (b.merit > 0) s.reputation.deed('warrior', Math.min(10, 2 + b.merit / 3), 3);
-    if (b.side === 'wall') s.sieges.stood(b.town.id, b.merit);
+    if (b.cause) b.regard = 0;
+    else if (b.side === 'wall') s.sieges.stood(b.town.id, b.merit);
     else s.soldiering.credit(Math.round(b.merit), b.regard + (score > 0.5 ? 4 : score > 0.2 ? 2 : 0));
     b.stage = b.done.includes('taken') ? 'taken' : sack && b.side === 'storm' && won ? 'sack' : sack && b.side === 'wall' && !won ? 'fallen' : 'over';
     if (b.stage === 'sack') b.log.push('You are told that there are three days. It is not said for what.');

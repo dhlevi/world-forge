@@ -240,6 +240,14 @@ export class Realms {
   war(a: number, d: number, name = `the war of ${spoken(this.byId.get(a)?.name ?? 'a realm')} against ${spoken(this.byId.get(d)?.name ?? 'a realm')}`): void {
     if (this.kind(a, d) !== 'war') this.wars.push({ id: `w${++this.nWar}-${this.month}`, name, a: [a], d: [d], since: this.g.time });
   }
+  /** A peace made by what has happened, between two of them. */
+  settles(w: WarState, a: number, b: number): void {
+    const i = this.wars.indexOf(w);
+    if (i < 0) return;
+    this.wars.splice(i, 1);
+    this.rel.set(pairKey(a, b), { kind: 'truce', since: this.g.time });
+    this.onPeace(w);
+  }
   /** A realm that is no more leaves its wars; a war with nobody left on one side is over. */
   leaves(realm: number): void {
     for (const w of [...this.wars]) {

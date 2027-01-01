@@ -36,7 +36,7 @@ export class Testing {
 
   private get warlord(): Menace | undefined {
     const [lon, lat] = this.s.travel.party();
-    return this.s.menaces.active().sort((a, b) => Math.hypot(a.town.lon - lon, a.town.lat - lat) - Math.hypot(b.town.lon - lon, b.town.lat - lat))[0];
+    return this.s.menaces.active().filter((m) => !m.mine).sort((a, b) => Math.hypot(a.town.lon - lon, a.town.lat - lat) - Math.hypot(b.town.lon - lon, b.town.lat - lat))[0];
   }
 
   groups(): TrialGroup[] {
@@ -60,7 +60,7 @@ export class Testing {
       },
       {
         name: 'The realms at war', now: `${s.campaigns.d.armies.length} armies in the field in the world; ${Object.keys(s.campaigns.d.held).length} towns have changed hands. ${s.campaigns.known().map((x) => x.name).join('; ') || 'No war here'}.`,
-        trials: [{ id: 'realm:war', label: 'War with a neighbour', why: nodes }, { id: 'realm:siege', label: 'The nearest town besieged', why: nodes }, { id: 'realm:fall', label: 'It falls', why: nodes }, { id: 'realm:sack', label: 'It falls, and is sacked', why: nodes }, { id: 'serve:camp', label: 'Go to the nearest army\'s camp', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:join', label: 'A soldier in that army', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:joins', label: 'A sergeant in it', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:battle', label: 'A battle, now', why: s.soldiering.d.v ? null : 'You are in no army.' }, { id: 'serve:storm', label: 'The nearest besieged town stormed, now' }, { id: 'serve:merit', label: 'Deeds and good opinion in it', why: s.soldiering.d.v ? null : 'You are in no army.' }, { id: 'serve:away', label: 'Six days gone without leave', why: s.soldiering.d.v ? null : 'You are in no army.' }],
+        trials: [{ id: 'realm:war', label: 'War with a neighbour', why: nodes }, { id: 'realm:siege', label: 'The nearest town besieged', why: nodes }, { id: 'realm:fall', label: 'It falls', why: nodes }, { id: 'realm:sack', label: 'It falls, and is sacked', why: nodes }, { id: 'serve:camp', label: 'Go to the nearest army\'s camp', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:join', label: 'A soldier in that army', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:joins', label: 'A sergeant in it', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:captain', label: 'A captain in it, with a company', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:marshal', label: 'Its marshal', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:company', label: 'A company of your own, 40 men', why: s.warband.b ? 'You have one.' : null }, { id: 'serve:wagons', label: 'Its wagons due tomorrow', why: s.warband.b?.wagons ? null : 'No realm feeds your company.' }, { id: 'serve:unpaid', label: 'Ten weeks unpaid', why: s.warband.b ? null : 'You have no company.' }, { id: 'serve:grudge', label: 'Those who were not paid come now', why: s.warband.d.grudges.length ? null : 'There are none.' }, { id: 'reign:offer', label: 'The warlord\'s men come to you', why: s.menaces.active().some((x) => !x.mine) ? null : none }, { id: 'reign:town', label: 'The town you are upon is yours', why: s.reign.mine() ? null : 'You hold no roads.' }, { id: 'reign:sent', label: 'Somebody comes for the price on you' }, { id: 'reign:column', label: 'Everybody comes for you, soldiers too', why: s.reign.mine() ? null : 'You hold no roads.' }, { id: 'reign:betray', label: 'One of those nearest you turns', why: s.reign.d.near.length ? null : 'There is nobody near you.' }, { id: 'serve:battle', label: 'A battle, now', why: s.soldiering.d.v ? null : 'You are in no army.' }, { id: 'serve:storm', label: 'The nearest besieged town stormed, now' }, { id: 'serve:merit', label: 'Deeds and good opinion in it', why: s.soldiering.d.v ? null : 'You are in no army.' }, { id: 'serve:away', label: 'Six days gone without leave', why: s.soldiering.d.v ? null : 'You are in no army.' }],
       },
       {
         name: 'The fey', now: !s.fey.here ? 'There are none in a world of humankind alone.' : `Seelie ${Math.round(s.fey.d.seelie)}, Unseelie ${Math.round(s.fey.d.unseelie)}. Bargains: ${s.fey.d.deals.length}.`,
@@ -84,6 +84,7 @@ export class Testing {
     const s = this.s, t = this.groups().flatMap((g) => g.trials).find((x) => x.id === id), [what, a, b] = id.split(':'), c = s.cataclysm.d.now, m = this.warlord;
     if (!t || t.why) return t?.why ?? '';
     if (what === 'realm') return s.campaigns.trial(a);
+    if (what === 'reign') return s.reign.trial(a);
     if (what === 'serve') return s.soldiering.trial(a);
     if (what === 'mount') return `${s.riding.words(s.train.add(a as 'horse')).join(' ')} (Shift+T to ride.)`;
     if (what === 'end') {

@@ -146,6 +146,9 @@ console.log('his camps');
   Object.assign(chief, { fight: null, plight: 'yielded', plightAt: g.time });
   s.advance(1);
   s.advance(1);
+  // (His men look at the wanderer, who has no use for them: game/story/reign.ts.)
+  ok(!m.over && s.reign.d.offer?.how === 'slain', 'those who are left wait to hear what is said to them');
+  s.reign.act('reign:scatter');
   ok(m.over?.how === 'you' && q.beat === 'told', `${logText(s).match(/[^.]*on (his|her) knees[^.]*\./)?.[0]}`);
   const had = inv().money();
   s.quests.choose(s.quests.optionsFor({ placeId: q.giver.placeId })[0].id);

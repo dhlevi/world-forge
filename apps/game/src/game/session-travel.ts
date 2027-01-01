@@ -27,7 +27,7 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     const tracking = s.hunt.onTravelStep(st);
     s.ferries.travelStep(st);
     // At the slowest one's pace (game/party/party-keep.ts).
-    return extra + s.company.keep.slow(st.min) + tracking + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st) + s.survey.step(st);
+    return extra + s.company.keep.slow(st.min) + s.warband.step(st.min) + tracking + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st) + s.survey.step(st);
   };
   // The lines about a besieged town (game/war/sieges.ts): gone round, or come up to and left for the ground.
   travel.stopped = (lon, lat) => s.sieges.bars(lon, lat);

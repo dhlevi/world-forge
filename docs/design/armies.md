@@ -135,7 +135,7 @@ and noble birth starts higher.
 | Hired | 14, 30 or 60 days, as asked | by skill at arms, about 30 a week, more for the longer | no pay, a bad name with the realm and with soldiers |
 | One job | the one job | half as much again as such work pays | nothing owed |
 
-- **Ranks:** soldier, corporal, sergeant (Leadership 20), ensign (32), captain (45). Minor gentry begin as sergeants, nobles as ensigns, and one
+- **Ranks:** soldier, corporal, sergeant (Leadership 20), ensign (32), captain (45), marshal (60, and a name). Minor gentry begin as sergeants, nobles as ensigns, and one
   who was a soldier in the life before by the rank they had. From sergeant up, men may be taken on an order (2 to 5).
 - **Orders:** hold a picket, carry a dispatch, bring in grain, look at an enemy town; from corporal, spoil a store or fetch back a runaway; from
   sergeant, free a prisoner. They help the army: its food, its spirit, the siege, the enemy's food. Villagers and the runaway can be warned, and
@@ -193,3 +193,48 @@ besieged place is neither entered nor left by the travel map.
 - F8, The realms at war: join the nearest army as a soldier or a sergeant; a battle now; the nearest besieged town stormed now.
 
 Not yet: fire and siege engines on the map; the mine as a place to walk in; a battle seen on the map by one who is not in it.
+
+## A6, command, as built (1 January 2027)
+
+Decided by the player: a captain has a company of 20 to 60, and says where it stands and who leads it; the realm pays and feeds it, so its supply
+must be protected; one may rise to lead a whole army if their reputation fits it, and lose it again; and one may raise a mercenary company,
+which is expensive, is kept as a ship's crew is (nobody takes a hundred soldiers into a dungeon), has officers with names, and is dangerous
+to turn off unpaid.
+
+`game/war/warband.ts` (the company) and `game/war/command.ts` (the army), with their numbers in `rules/warband.ts`; the window is
+`screens/warband.ts`, Shift+J.
+
+**The company.** One at a time: a captain's, of the realm, or the wanderer's own.
+
+- **Where it is.** It falls in behind the wanderer on the travel map, slows them a little (12 to 35 in a hundred), and keeps robbers off. Where the
+  wanderer leaves the road it camps, and waits. It can be told to stay. In an army it goes with the army.
+- **Officers:** captain (leads them in the wanderer's place), quartermaster (food goes further, and is cheaper), sergeant (drills them), surgeon (more
+  of the hurt get up), scout (better roads, and the wagons warned), armourer (fewer fall). Hired in towns, or a companion stands in. The rest
+  are counted: how many, how good, in what heart.
+- **Raising one,** in any town (Shift+J there): some 30 copper a head, for the coin in the hand and for arms; then about 20 a week each, and food.
+  A town has 10 to 45 in a week. Leadership says how many will follow: 15 with none, 90 at 50, 150 at most.
+- **Hired out** at an army's camp, for 30, 60 or 90 days: about a fifth more than it costs, and up to 60 in a hundred more with a name. A field won
+  brings plunder; the dead must be made good.
+- **Heart.** Paid every seventh day out of the wanderer's purse, if they are with it. Unpaid or unfed they grumble, slip away by night, and break.
+  Unpaid, they hold for about a month.
+- **Turned off unpaid,** or broken: soldiers everywhere think the worse of one, and two of the officers do not forget it. Each comes, with two to
+  four others, in one to two weeks, and every twenty days after, until they have had the wanderer's purse, or are sent what is owed, or are dead.
+
+**The realm's wagons.** Every ten days, with food and pay. Three days before, the wanderer is told: they can go and meet them (a quest: keep them at
+their halt for four hours), send ten men, or trust to luck. They are taken about one time in eight at home, and two in five abroad.
+
+**In a battle** the company is placed (front, flank or behind; on the ladders, at the gate or behind) and led by the wanderer or its captain. What it
+adds goes by its share of the side: forty good men are little among four thousand and a fifth among four hundred. Its officers stand beside
+the wanderer in the fight on the ground. Some are lost, by where they stood.
+
+**Marshal,** above captain: 270 of deeds, the officers' good opinion, Leadership 60, and known 50 or more as a warrior or a hero in the realm. The army
+then does as it is told:
+
+- March on a town, go to one of its own, halt; storm now, or lift the siege; strip the country for food (and be hated for it). It sends nobody up a
+  wall until told. It still turns for home if it starves or loses heart.
+- Before a battle the marshal chooses one of three plans. The bolder are harder to carry off, and matter more, either way.
+- The court's trust goes up with towns taken and battles won, and down with the rest, and with idleness. Under 20, somebody else has the army.
+
+F8, The realms at war: a captain with a company; a marshal; a company of one's own; its wagons due tomorrow; ten weeks unpaid; those not paid come now.
+
+Not yet: a great foe's lieutenant with a real command; commanding soldiers one by one on the map; a company aboard a ship.

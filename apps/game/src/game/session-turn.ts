@@ -54,6 +54,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
     ps.traces.turn();
     ps.aftermath.turn();
     ps.soldiering.turn();
+    ps.warband.turn();
     ps.sieges.turn();
     ps.battles.turn();
     ps.events.run();
