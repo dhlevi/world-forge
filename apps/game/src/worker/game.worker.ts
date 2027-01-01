@@ -41,6 +41,8 @@ import { deepAtlas, deepLanding, deepWayAt } from './deep';
 /** Below this level, one is in the deep (its cities' people are about, not the land's). */
 const DEEP_BAND = -60;
 import { forgetTies, placeTies } from './ties';
+import { residentBy } from './resident';
+import { wallsAt } from './town-walls';
 import { HALLS, hallsImage, hallsSite } from './halls';
 import { siteArms } from './arms';
 import { deepTowns } from '@worldforge/core/towns/deep-towns';
@@ -185,6 +187,8 @@ const ANSWERS: Answers = {
   realms: () => realmGraph(needWorld()),
   trade: (a) => tradeDays(marketGraph(needWorld()), a.snap),
   harvests: (a) => harvestsAt(a.seed, realmGraph(needWorld()).realms, a.day, a.startDoy),
+  wallsAt: (a) => wallsAt(needLocal(), a.site, a.lon, a.lat),
+  resident: (a) => residentBy(needWorld(), needLocal(), a.id),
   prisonCells: (a) => prisonCells(needLocal(), a.x, a.y),
   nearestPrison: (a) => nearestPrison(needWorld(), a.lon, a.lat, (lo, la) => realmAt(needWorld(), lo, la)?.id),
 };

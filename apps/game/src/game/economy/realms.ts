@@ -17,12 +17,15 @@
  * - **News.** What happens is told: a war begun or ended, a harvest failed or plentiful, in the realm
  *   the wanderer is in as it happens, and in talk (`news`) for the realms about.
  *
+ * - **On the ground** the wars are fought by game/war/campaigns.ts: armies, sieges, and towns that change hands.
+ *
  * Saved: the relations changed and the wars in play, and the news of late. The harvests are worked out
  * again from the weather, and are not saved.
  */
 import { hashString } from '@worldforge/core/gen/rng';
 import { startDay } from '../weather/calendar';
 import { cap, DAY } from '../../util';
+import { spoken } from '../../rules/war';
 import type { AnimalGroup, RealmNode, RealmsInfo } from '../../worker/protocol';
 import { HARVEST_HI, HARVEST_LO, harvestDay, harvestOf } from '../../worker/trade';
 import type { SessionWorld } from '../session';
@@ -113,7 +116,8 @@ export class Realms {
   private load(): void {
     if (this.asked || !this.s.world.realms) return;
     this.asked = true;
-    void this.s.world.realms().then((r) => this.setRealms(r)).catch(() => {});
+    // (Copies: a war moves borders, and may end a realm.)
+    void this.s.world.realms().then((r) => this.setRealms({ ...r, realms: r.realms.map((x) => ({ ...x, nb: [...x.nb] })) })).catch(() => {});
   }
 
   /** The realms (from the worker), and the wars going on at the start, if no save gave them. */
@@ -211,6 +215,40 @@ export class Realms {
     return seed === 'war' ? 'truce' : seed ?? 'neutral';
   }
 
+  /** What brings a war's end nearer (added to the month's chance), and what its peace gives and takes, in words (game/war/campaigns.ts). */
+  strain: (w: WarState) => number = () => 0;
+  onPeace: (w: WarState) => string = () => '';
+
+  /** Whether two realms are on one side of a war. */
+  sideBySide(a: number, b: number): boolean {
+    return this.wars.some((w) => (w.a.includes(a) && w.a.includes(b)) || (w.d.includes(a) && w.d.includes(b)));
+  }
+  /** A realm made in play. */
+  add(r: RealmNode): RealmNode {
+    this.byId.set(r.id, r);
+    this.info?.realms.push(r);
+    return r;
+  }
+  /** Two realms border each other from now. */
+  border(a: number, b: number): void {
+    const x = this.byId.get(a), y = this.byId.get(b);
+    if (a === b || !x || !y) return;
+    if (!x.nb.includes(b)) x.nb.push(b);
+    if (!y.nb.includes(a)) y.nb.push(a);
+  }
+  /** A war begun by what has happened, not by the month's chance. */
+  war(a: number, d: number, name = `the war of ${spoken(this.byId.get(a)?.name ?? 'a realm')} against ${spoken(this.byId.get(d)?.name ?? 'a realm')}`): void {
+    if (this.kind(a, d) !== 'war') this.wars.push({ id: `w${++this.nWar}-${this.month}`, name, a: [a], d: [d], since: this.g.time });
+  }
+  /** A realm that is no more leaves its wars; a war with nobody left on one side is over. */
+  leaves(realm: number): void {
+    for (const w of [...this.wars]) {
+      w.a = w.a.filter((x) => x !== realm);
+      w.d = w.d.filter((x) => x !== realm);
+      if (!w.a.length || !w.d.length) this.wars.splice(this.wars.indexOf(w), 1);
+    }
+  }
+
   atWar(r: number): boolean {
     return this.wars.some((w) => w.a.includes(r) || w.d.includes(r));
   }
@@ -245,16 +283,16 @@ export class Realms {
     const info = this.info;
     if (!info) return;
     const now = this.g.time, here = this.hereRealm();
-    const name = (id: number) => this.byId.get(id)?.name ?? 'a realm';
+    const name = (id: number) => spoken(this.byId.get(id)?.name ?? 'a realm');
     // Wars end.
     for (const w of [...this.wars]) {
       const months = (now - w.since) / (MONTH_D * DAY);
       if (months < WAR_LEAST_M) continue;
-      if (this.rnd(`end#${w.id}#${mo}`) >= END_BASE + END_RISE * months) continue;
+      if (this.rnd(`end#${w.id}#${mo}`) >= END_BASE + END_RISE * months + this.strain(w)) continue;
       this.wars.splice(this.wars.indexOf(w), 1);
       for (const a of w.a) for (const d of w.d) this.rel.set(pairKey(a, d), { kind: 'truce', since: now });
-      const sides = [...w.a, ...w.d];
-      this.say(`Peace: ${w.name} is over. ${cap(name(w.a[0]))} and ${name(w.d[0])} have made a truce.`, sides, sides.includes(here));
+      const sides = [...w.a, ...w.d], terms = this.onPeace(w);
+      this.say(`Peace: ${w.name} is over. ${cap(name(w.a[0]))} and ${name(w.d[0])} have made a truce.${terms}`, sides, sides.includes(here));
     }
     // Coin: a realm at war thins its coin to pay for it; at peace, its coin is made good again, slowly (E5).
     for (const r of info.realms) {
@@ -282,10 +320,10 @@ export class Realms {
     // Truces pass into plain neutrality.
     for (const [k, r] of [...this.rel]) if (r.kind === 'truce' && now - r.since > TRUCE_D * DAY) this.rel.set(k, { kind: 'neutral', since: now });
     // Wars begin.
-    for (const a of info.realms) for (const bId of a.nb) {
+    for (const a of info.realms) for (const bId of a.gone ? [] : a.nb) {
       if (bId <= a.id) continue;
       const b = this.byId.get(bId);
-      if (!b) continue;
+      if (!b || b.gone) continue;
       const k = this.kind(a.id, b.id);
       let p = WAR_MONTH[k] ?? 0;
       if (!p) continue;
@@ -296,11 +334,11 @@ export class Realms {
       const aFirst = a.claims.includes(b.id) || (!b.claims.includes(a.id) && a.wealth <= b.wealth);
       const att = aFirst ? a : b, def = aFirst ? b : a;
       const allies = Object.entries(def.rel).filter(([, r]) => r === 'alliance' || r === 'league').map(([x]) => Number(x))
-        .filter((x) => x !== att.id && this.kind(x, att.id) !== 'alliance' && this.rnd(`ally#${x}#${att.id}#${mo}`) < ALLY_JOINS);
-      const w: WarState = { id: `w${++this.nWar}-${mo}`, name: `the war of ${att.name} against ${def.name}`, a: [att.id], d: [def.id, ...allies], since: now };
+        .filter((x) => x !== att.id && this.kind(x, att.id) !== 'alliance' && !this.byId.get(x)?.gone && this.rnd(`ally#${x}#${att.id}#${mo}`) < ALLY_JOINS);
+      const w: WarState = { id: `w${++this.nWar}-${mo}`, name: `the war of ${name(att.id)} against ${name(def.id)}`, a: [att.id], d: [def.id, ...allies], since: now };
       this.wars.push(w);
       const sides = [...w.a, ...w.d];
-      this.say(`War! ${cap(att.name)} has gone to war with ${def.name}${allies.length ? `, and ${allies.map(name).join(' and ')} ${allies.length > 1 ? 'stand' : 'stands'} with ${def.name}` : ''}.`, sides, sides.includes(here));
+      this.say(`War! ${cap(name(att.id))} has gone to war with ${name(def.id)}${allies.length ? `, and ${allies.map(name).join(' and ')} ${allies.length > 1 ? 'stand' : 'stands'} with ${name(def.id)}` : ''}.`, sides, sides.includes(here));
     }
   }
 

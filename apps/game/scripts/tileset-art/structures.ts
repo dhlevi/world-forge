@@ -498,6 +498,26 @@ function gateway(mask: number): Sprite {
   return s;
 }
 
+/** A gate shut and barred: broad red leaves from wall to wall, banded with iron, and a pale bar the length of them. */
+function barredGate(mask: number): Sprite {
+  const oak = ramp('#a83a1e'), iron = ramp('#3e3a3a'), bar = ramp('#d8b070'), run = mask || E | W;
+  const s = arms(run, (sp, x0, y0, x1, y1) => {
+    const horiz = y0 === y1, a = Math.min(horiz ? x0 : y0, horiz ? x1 : y1), n = Math.abs(horiz ? x1 - x0 : y1 - y0) + 1;
+    for (let k = a; k < a + n; k++) for (let o = 1; o < 15; o++) {
+      const c = o === 1 || o === 14 ? oak[0] : o === 7 || o === 8 ? bar[o === 7 ? 3 : 2] : k % 5 === 2 ? iron[o === 2 ? 3 : 1] : oak[o < 7 ? 3 : 2];
+      if (horiz) sp.set(k, o, c);
+      else sp.set(o, k, c);
+    }
+  }, (sp) => {
+    sp.rect(3, 3, 10, 10, iron[1]);
+    sp.rect(4, 4, 8, 8, iron[2]);
+    sp.disc(8, 8, 2.2, bar[3]);
+  });
+  s.outline(-0.45, openSides(mask));
+  s.shadow(90);
+  return s;
+}
+
 /** Wall stubs (jambs) at each end of an opening running east and west. */
 function jambs(s: Sprite, c: string, w = 2): void {
   const p = ramp(c);
@@ -608,7 +628,7 @@ function torch(mask: number): Sprite {
 }
 
 const JOINED: Record<string, (mask: number) => Sprite> = {
-  ship_rail: shipRail, hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, gate_tower: gateTower, brush_fence: brushFence, crevasse, force_wall: forceWall,
+  ship_rail: shipRail, hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, gate_tower: gateTower, gate_barred: barredGate, brush_fence: brushFence, crevasse, force_wall: forceWall,
 };
 
 const DOORS = new Set(['door', 'door_open', 'door_locked', 'door_secret', 'window', 'gate', 'gate_open', 'portcullis', 'portcullis_up', 'bars', 'bars_open', 'wall_torch']);

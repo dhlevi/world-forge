@@ -68,6 +68,8 @@ const KINDS: Record<EventKind, EventKindDef> = {
   guest: GUEST, beggar: BEGGAR, hawker: HAWKER, raiders: RAIDERS, taxman: TAXMAN, bailiffs: BAILIFFS, settlers: SETTLERS,
 };
 
+/** So near an army of the wars, the camp met is its own; and how readily. */
+const CAMPED_KM = 6, CAMPED_W = 40;
 export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers' | 'guest' | 'beggar' | 'hawker' | 'raiders' | 'taxman' | 'bailiffs' | 'settlers' | 'adventurer' | 'comrade' | 'refugees' | Caller;
 type Where = 'road' | 'wilds' | 'town';
 
@@ -200,9 +202,11 @@ export class Events {
     const war = this.warHere();
     if (war && where !== 'town') {
       for (const k of ['patrol', 'camp'] as const) {
-        if ((this.last[k] ?? -1e12) > now - (k === 'camp' ? AGAIN_D : 1) * 86400) continue;
+        // (By a real army, its camp: game/war/campaigns.ts.)
+        const camped = k === 'camp' && !!this.s.campaigns.near(CAMPED_KM);
+        if ((this.last[k] ?? -1e12) > now - (camped ? 0.5 : k === 'camp' ? AGAIN_D : 1) * 86400) continue;
         if (k === 'patrol' && where !== 'road') continue;
-        out.push([k, WAR_W[k]]);
+        out.push([k, camped ? CAMPED_W : WAR_W[k]]);
       }
     }
     // The road's other wayfarers (backlog T1, 17 December 2026): its wardens where the realm is at
@@ -213,7 +217,7 @@ export class Events {
       out.push([k, WAYFARER_W[k]]);
     }
     // Those a great foe has burnt out of their homes (game/story/menaces.ts).
-    if (where === 'road' && (this.s.menaces.flight() || this.s.cataclysm.flight()) && (this.last.refugees ?? -1e12) <= now - AGAIN_D * 86400) out.push(['refugees', REFUGEES_W]);
+    if (where === 'road' && (this.s.menaces.flight() || this.s.cataclysm.flight() || this.s.aftermath.flight()) && (this.last.refugees ?? -1e12) <= now - AGAIN_D * 86400) out.push(['refugees', REFUGEES_W]);
     // Bounty hunters, on the roads and in the wilds of the realm whose gaol the wanderer broke out of (J4).
     const f = this.s.prison.fugitive;
     if (f && where !== 'town' && (!f.realm || f.realm.id === this.s.desertion.here()?.id) && (this.last.hunters ?? -1e12) <= now - HUNTERS_AGAIN_D * 86400) out.push(['hunters', HUNTERS_W]);
@@ -222,8 +226,10 @@ export class Events {
     return out;
   }
 
-  /** The realm the wanderer is in, if it is at war (game/economy/realms.ts). */
+  /** The realm whose army lies within a few kilometres, else the realm the wanderer is in, if it is at war (game/economy/realms.ts). */
   warHere(): { id: string; name: string } | null {
+    const a = this.s.campaigns.near(CAMPED_KM), of = a && this.s.realms.realm(a.realm);
+    if (of) return { id: `k${of.id}`, name: of.name };
     const r = this.s.desertion.here();
     return r && this.s.realms.atWar(this.s.desertion.realmNo(r.id)) ? r : null;
   }

@@ -369,8 +369,8 @@ wars going on at the start).
   here are moved by a failed harvest and the war on the border.").
 - **Saved:** the relations changed, the wars in play and the news (`people.realms`). The harvests are
   worked out again from the weather.
-- **Not yet:** the town's account (its realm "at war"), the quests' foes and the law still follow the
-  seed's wars, not those of play; wars change no borders.
+- **Since:** wars change borders, and a town's law and coin go with it (armies.md, A1). **Not yet:** the
+  quests' foes still follow the seed's wars, not those of play.
 
 ## E5: Money, as built (7 December 2026)
 

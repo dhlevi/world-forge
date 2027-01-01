@@ -92,6 +92,8 @@ export class Talking {
     out.push(...this.placeNews());
     // A great foe at work about (game/story/menaces.ts).
     out.push(...this.s.menaces.news(...this.s.travel.party()));
+    // The realms' wars about: battles, sieges, towns taken (game/war/campaigns.ts).
+    out.push(...this.s.campaigns.news(...this.s.travel.party()).slice(0, 2));
     // What is to end the world (game/story/cataclysm.ts).
     out.push(...this.s.cataclysm.news());
     // What has been left lying about the country (game/events/traces.ts).

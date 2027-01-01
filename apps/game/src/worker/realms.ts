@@ -24,7 +24,7 @@ export function realmGraph(w: GeneratedWorld): RealmsInfo {
     for (const [b, r] of L.relations.get(t) ?? []) if (r.kind !== 'neutral' && L.topOf[b] === b) rel[b] = r.kind;
     const claims = [...new Set(L.claims.filter((x) => x.by === t).map((x) => L.topOf[x.on]).filter((x) => x >= 0 && x !== t))];
     return {
-      id: t, name: u.name, lon: u.lon, lat: u.lat, people: u.people, wealth: L.wealthRank(t),
+      id: t, name: u.name, lon: u.lon, lat: u.lat, people: u.people, culture: u.culture, wealth: L.wealthRank(t),
       clim: { warm: R.tempWarm[c], cold: R.tempCold[c], precipSummer: R.precipSummer[c], precipWinter: R.precipWinter[c], windU: R.windU[c], windV: R.windV[c] },
       nb: [...(L.neighbours.get(t)?.keys() ?? [])].filter((b) => b !== t && L.topOf[b] === b),
       rel, claims,

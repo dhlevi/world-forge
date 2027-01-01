@@ -80,7 +80,7 @@ export function wireGame(ps: PlaySession): void {
     game.onIce = (x, y, cm, running) => ps.footing.onIce(x, y, cm, running);
     game.onChange = () => ps.redraw();
     // Locked and hidden doors, and traps underfoot (game/below/locks.ts, game/below/hidden.ts).
-    game.barred = (x, y, name) => (ps.prison.lockedAt(x, y) ? `${name.startsWith('bars') ? 'The barred gate is locked.' : 'The door is locked and barred from without.'} (Right-click it to pick or force the lock.)` : name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? ps.labyrinths.bump(x, y) ?? ps.locks.bump(x, y) : name === 'door' ? ps.households.bump(x, y) : null);
+    game.barred = (x, y, name) => ps.aftermath.bars(x, y) ?? (ps.prison.lockedAt(x, y) ? `${name.startsWith('bars') ? 'The barred gate is locked.' : 'The door is locked and barred from without.'} (Right-click it to pick or force the lock.)` : name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? ps.labyrinths.bump(x, y) ?? ps.locks.bump(x, y) : name === 'door' ? ps.households.bump(x, y) : null);
     game.levitating = () => ps.magic.levitating();
     // Held and blinded by magic; a bird's form flying, a swimming beast's swimming (Stage M10).
     // (Held under guard where they stand, with no lockup to put them in: game/law/prison.ts.)
@@ -116,6 +116,8 @@ export function wireGame(ps: PlaySession): void {
       void ps.curses.heal(c);
       // Ash land and floods afar on the local map (game/weather/hazards.ts).
       ps.hazards.onChunk(c);
+      // A besieged town's gates barred, and what is burnt (game/war/aftermath.ts).
+      ps.aftermath.lay(c);
     };
 }
 
@@ -136,7 +138,7 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.fey.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.aftermath.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.fey.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
@@ -225,7 +227,7 @@ export function wireBubble(ps: PlaySession): void {
     // A companion's hand or eye in the wanderer's own work (game/party/party-keep.ts).
     setHelp((a, skill) => (a === ps.player ? ps.company.keep.help(skill) : null));
     game.onSwap = (x, y, z) => ps.company.swap(x, y, z);
-    ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id) || ps.company.mind.away(id) || ps.menaces.fled(id) || ps.cataclysm.fled(id) || ps.deck.on;
+    ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id) || ps.company.mind.away(id) || ps.menaces.fled(id) || ps.aftermath.fled(id) || ps.cataclysm.fled(id) || ps.deck.on;
     ps.people.keptActor = (id) => ps.company.actor(id) ?? ps.ships.crew.actor(id) ?? ps.company.mind.actor(id);
     ps.people.isAway = (id, t) => ps.folkLaw.isAway(id, t);
     // Beasts set on the people as on the wanderer (Stage J6): those about answer it (game/law/rescue.ts).

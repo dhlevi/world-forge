@@ -12,7 +12,7 @@ import type { GameMap } from '../map';
 
 /** So far off (tiles), or beyond the land made so far, they are out. */
 export const OUT_R = 48;
-const WALL = /^(wall_|town_wall|palisade|tower|gate_tower|rock_wall|earth_wall|ice_wall|force_wall|window)/;
+const WALL = /^(wall_|town_wall|palisade|tower|gate_tower|gate_barred|rock_wall|earth_wall|ice_wall|force_wall|window)/;
 
 type Land = Pick<GameMap, 'loaded' | 'level' | 'objectAt' | 'groundAt'>;
 

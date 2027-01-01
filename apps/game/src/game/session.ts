@@ -134,6 +134,8 @@ import { Epidemics } from './sickness/epidemics';
 import { Markets } from './economy/markets';
 import { Timetable, runWorld, type TimedPart } from './turn';
 import { Realms } from './economy/realms';
+import { Campaigns } from './war/campaigns';
+import { Aftermath } from './war/aftermath';
 import { Coins } from './economy/coinage';
 import { Bank } from './economy/bank';
 import { Earning } from './economy/earning';
@@ -268,6 +270,9 @@ export interface SessionWorld {
   harvests?: WorkerClient['harvests'];
   /** Places the people of the wanderer's life in their towns (worker/ties.ts). */
   ties?: WorkerClient['ties'];
+  /** A town's walls, and a resident by their id (game/war/aftermath.ts). */
+  wallsAt?: WorkerClient['wallsAt'];
+  resident?: WorkerClient['resident'];
   /** Names of a people (for the watch sent for from their post). */
   names?: WorkerClient['names'];
   site: WorkerClient['site'];
@@ -510,6 +515,8 @@ export class PlaySession {
   readonly markets: Markets = new Markets(this);
   /** The realms' wars and peace, and their harvests, in play (game/economy/realms.ts). */
   readonly realms: Realms = new Realms(this);
+  /** Their wars on the ground: armies, sieges, and towns that change hands (game/war/campaigns.ts). */
+  readonly campaigns: Campaigns = new Campaigns(this);
   /** The realms' coin: the purse's worth where one is, money changers, barter (game/economy/coinage.ts). */
   readonly coins: Coins = new Coins(this);
   /** The counting houses: coin left on account, and drawn again (game/economy/bank.ts). */
@@ -532,6 +539,8 @@ export class PlaySession {
   readonly zoonoses = new Zoonoses(this);
   /** The deep's ties to the land: traders from below, word of the deep, work below (game/deep/deep-ties.ts). */
   readonly ties = new DeepTies(this);
+  /** What the realms' wars leave: gates shut, houses burnt, people driven out (game/war/aftermath.ts). */
+  readonly aftermath: Aftermath = new Aftermath(this);
   /** The people who live in the places below and about (game/below/dwellers.ts). */
   readonly dwellers = new Dwellers(this);
   /** The tongue the wanderer has chosen to speak with each person (game/town/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
@@ -998,7 +1007,7 @@ export class PlaySession {
       return;
     }
     // Not from the cells, nor in the law's hands (from play, 19 December 2026: taking to the road was a way out).
-    const held = this.heldWhy();
+    const held = this.heldWhy() ?? this.aftermath.shutIn();
     if (held) {
       this.game.say(held);
       this.game.updateHud();
@@ -1162,7 +1171,7 @@ export class PlaySession {
 
   /** Onto the travel map at a place (lon/lat). */
   toTravelAt(lon: number, lat: number, o: { quiet?: boolean } = {}): void {
-    if (this.heldWhy()) return this.toTravel(o);
+    if (this.heldWhy() ?? this.aftermath.shutIn()) return this.toTravel(o);
     this.travel.placeAt(lon, lat);
     if (this.state.mode !== 'travel') this.toTravel(o);
   }
@@ -1272,6 +1281,7 @@ export class PlaySession {
       this.cataclysm.tick(t);
       this.fey.tick(t);
       this.traces.tick();
+      this.aftermath.tick();
       this.living.tick(t);
     },
     burnables: (t) => this.burnables.tick(t),

@@ -317,7 +317,7 @@ export class Voyages {
       const km = this.courses.get(`land:${m.id}>${b.id}`)?.km ?? laneKm;
       if (km > CARAVAN_MAX_KM) continue;
       const hours = Math.max(1, Math.ceil(km / CARAVAN_KM_DAY)) * 24, f = fares(km, 'caravan', hours);
-      const why = this.s.epidemics.isShut(m.id) ? 'The town is shut against the sickness: no caravan leaves while it lasts.' : toll < 0 ? `No caravan goes to ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no caravan will go there.` : undefined;
+      const why = this.s.campaigns.besieger(m.id) ? 'There is an army before the gates: no caravan leaves while it lies there.' : this.s.epidemics.isShut(m.id) ? 'The town is shut against the sickness: no caravan leaves while it lasts.' : toll < 0 ? `No caravan goes to ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no caravan will go there.` : undefined;
       out.push({ to: b.id, toName: b.name, km: Math.ceil(km), kind: 'caravan', hours, sails: this.nextSailing(m.id, b.id, 'caravan', now), deck: f.deck, cabin: f.cabin, ...(why ? { why } : {}) });
     }
     return out.sort((x, y) => x.km - y.km);

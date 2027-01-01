@@ -40,7 +40,7 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     game.activity = by === 'swim' ? 'swim' : 'work';
     return crossRiver(a, by, { now: game.time, load: s.invSlow(), biome: st.biome, airC: s.skyNow.w.tempC, random: () => game.dice.random() });
   };
-  travel.onArrive = (site) => {
+  const arrive = (site: Parameters<typeof travel.onArrive>[0]): void => {
     // A town shut by a quarantine (game/sickness/epidemics.ts): its gates barred; the party waits outside them.
     if (site && s.epidemics.isShut(site.id)) {
       game.say(`The gates of ${site.name} are shut against the sickness within. The watch on the wall call down to you to keep away: no one comes in until it has passed.`);
@@ -69,5 +69,10 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
       background(host.openCity(site.id, { lon, lat }, true), 'the game');
     } else if (!site && game.hud.town) background(host.openCity(game.hud.town.id, undefined, true), 'the game');
     else if (site) s.toLocal();
+  };
+  // A town with an army before it (game/war/aftermath.ts): its gates are barred.
+  travel.onArrive = (site) => {
+    if (site && s.campaigns.besieger(site.id)) background(s.aftermath.comesTo(site, () => arrive(site)), 'the war');
+    else arrive(site);
   };
 }

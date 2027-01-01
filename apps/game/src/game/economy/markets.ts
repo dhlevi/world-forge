@@ -109,6 +109,8 @@ export interface MarketsCtx {
   /** What lies on the world (game/story/cataclysm.ts); none in tests that leave it out. */
   cataclysm?: { marketHit(m: MarketNode): { food: number; wood: number; cond: number; why: string } | null };
   /** A great foe at work about (game/story/menaces.ts): what it does to a market, and whose roads are beset; none in tests that leave it out. */
+  /** The realms' wars on the ground (game/war/campaigns.ts): a town besieged, sacked or newly taken. */
+  campaigns?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
   menaces?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
   /** Fire and flood about the towns (game/weather/hazards.ts; X5c); none in tests that leave it out. */
   hazards?: { marketHit(m: MarketNode): { flood: boolean; fire: boolean } };
@@ -132,7 +134,7 @@ export class Markets {
   private load(): void {
     if (this.asked || !this.s.world.markets) return;
     this.asked = true;
-    this.loading = this.s.world.markets().then((m) => this.setMarkets(m)).catch(() => {});
+    this.loading = this.s.world.markets().then((m) => this.setMarkets(m.map((x) => ({ ...x })))).catch(() => {});
   }
 
   /** When the markets are known (at once if they are, or cannot be asked). */
@@ -147,14 +149,35 @@ export class Markets {
   setMarkets(m: MarketNode[]): void {
     this.nodes = m;
     this.grid = new PlaceGrid(m);
+    this.pairs(m);
+    this.byId = new Map(m.map((x) => [x.id, x]));
+    this.index = new Map(m.map((x, i) => [x.id, i]));
+    this.taken.clear();
+    this.asked = true;
+  }
+  private pairs(m: MarketNode[]): void {
     this.realmPairs = new Set();
     for (const a of m) for (const nb of a.nb) {
       const b = m[nb[0]];
       if (b && a.realm >= 0 && b.realm >= 0 && a.realm !== b.realm) this.realmPairs.add(`${Math.min(a.realm, b.realm)}|${Math.max(a.realm, b.realm)}`);
     }
-    this.byId = new Map(m.map((x) => [x.id, x]));
-    this.index = new Map(m.map((x, i) => [x.id, i]));
-    this.asked = true;
+  }
+
+  /** The markets whose towns are another realm's than the seed's (by index), for the worker's reckoning of trade. */
+  private taken = new Map<number, number>();
+  /** A town another realm's from now (game/war/campaigns.ts): its prices, coin and tolls go with it, and its villages'. */
+  hold(id: string, realm: number): void {
+    const m = this.byId.get(id), i = this.index.get(id);
+    if (!m || i === undefined || !this.nodes) return;
+    m.realm = realm;
+    this.taken.set(i, realm);
+    for (const [k, v] of this.byId) if (v.tier === 'village') this.byId.delete(k);
+    this.pairs(this.nodes);
+    this.stir();
+  }
+  /** Where a market is in the list its neighbours' ways count in (-1: it is not a town of the world). */
+  indexOf(id: string): number {
+    return this.index.get(id) ?? -1;
   }
 
   /** A market by its settlement's id. */
@@ -310,19 +333,19 @@ export class Markets {
     const sick = this.sickToday.get(m.id);
     const sickNow = !!sick && (sick.i > 0.002 || sick.d > 0.002);
     // Fire and flood about the town in the last season (game/weather/hazards.ts; X5c).
-    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false }, foe = this.s.menaces?.marketHit(m) ?? null, end = this.s.cataclysm?.marketHit(m) ?? null;
-    if (!border && !sickNow && !hz.flood && !hz.fire && !foe && !end) {
+    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false }, foe = this.s.menaces?.marketHit(m) ?? null, end = this.s.cataclysm?.marketHit(m) ?? null, war = this.s.campaigns?.marketHit(m) ?? null;
+    if (!border && !sickNow && !hz.flood && !hz.fire && !foe && !end && !war) {
       this.modCache.set(m.id, r.whole);
       return r.whole;
     }
     const f = new Float32Array(r.f);
     let cond = r.cond, wages = 1;
     const why = r.why.map((x) => (x === 'the war' && border ? 'the war on the border' : x));
-    if (foe) {
-      for (const id of FOOD) f[GOOD.get(id)!] *= foe.food;
-      for (const id of ['tools', 'iron', 'horses']) f[GOOD.get(id)!] *= foe.arms;
-      cond += foe.cond;
-      why.push(foe.why);
+    for (const hit of [foe, war]) if (hit) {
+      for (const id of FOOD) f[GOOD.get(id)!] *= hit.food;
+      for (const id of ['tools', 'iron', 'horses']) f[GOOD.get(id)!] *= hit.arms;
+      cond += hit.cond;
+      why.push(hit.why);
     }
     if (end) {
       for (const id of FOOD) f[GOOD.get(id)!] *= end.food;
@@ -375,7 +398,7 @@ export class Markets {
   bandits(i: number, j: number): boolean {
     const a = this.nodes?.[i], b = this.nodes?.[j];
     if (!a || !b) return false;
-    if (this.s.menaces?.besets(a) || this.s.menaces?.besets(b)) return true;
+    if (this.s.menaces?.besets(a) || this.s.menaces?.besets(b) || this.s.campaigns?.besets(a) || this.s.campaigns?.besets(b)) return true;
     const mo = Math.floor(this.s.game.time / (30 * 86400));
     const poor = a.cond + this.mods(a).cond < BANDIT_POOR || b.cond + this.mods(b).cond < BANDIT_POOR;
     return banditsOn(this.s.o.settings.seed, i, j, mo, poor, this.s.realms.atWar(a.realm) || this.s.realms.atWar(b.realm));
@@ -830,7 +853,7 @@ export class Markets {
         if (!realmMods.has(m.realm)) realmMods.set(m.realm, [m.realm, md.f, md.price, md.any]);
       } else marketMods.push([i, md.f, md.price, md.any]);
     });
-    const beset = nodes.flatMap((m, i) => (this.s.menaces?.besets(m) ? [i] : []));
+    const beset = nodes.flatMap((m, i) => (this.s.menaces?.besets(m) || this.s.campaigns?.besets(m) ? [i] : []));
     const atWar = realms.info ? realms.info.realms.filter((r) => realms.atWar(r.id)).map((r) => r.id) : [];
     const kinds: [number, number, string][] = [];
     if (realms.info) {
@@ -839,7 +862,7 @@ export class Markets {
         kinds.push([a, b, realms.kind(a, b)]);
       }
     }
-    return { seed: this.s.o.settings.seed, month: Math.floor(this.s.game.time / (30 * 86400)), days, moved, realmMods: [...realmMods.values()], marketMods, cond, beset, atWar, kinds, seedTolls: !realms.info };
+    return { seed: this.s.o.settings.seed, month: Math.floor(this.s.game.time / (30 * 86400)), days, moved, realmMods: [...realmMods.values()], marketMods, cond, beset, atWar, kinds, taken: [...this.taken], seedTolls: !realms.info };
   }
 
   /** The pairs of realms (a < b) that a way joins: those whose relation sets a toll. */

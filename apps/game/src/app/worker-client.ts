@@ -212,6 +212,10 @@ export class WorkerClient {
   ties = (ties: TieFolk[]): Promise<TiePlaced[]> =>
     this.ask((id) => ({ type: 'ties', id, ties }), (m) => (m.type === 'ties' ? m.placed : []));
 
+  /** Whether a settlement has walls, and whether a place is within them; and a resident by their id (game/war/aftermath.ts). */
+  wallsAt = (site: string, lon: number, lat: number): Promise<{ walled: boolean; inside: boolean }> => this.request('wallsAt', { site, lon, lat });
+  resident = (id: string): Promise<import('../worker/protocol').KnownResident | null> => this.request('resident', { id });
+
   /** The towns and the roads between them (game/sickness/epidemics.ts). */
   towns = (): Promise<TownNode[]> => this.request('towns', {});
 

@@ -132,6 +132,10 @@ export interface RealmNode {
   claims: number[];
   /** Its coin's name ("crowns", "dinars"; E5). */
   coin: string;
+  /** Its ruling people (an index into CULTURES), for its captains' names. */
+  culture?: number;
+  /** It has lost its last town, and is no more (game/war/campaigns.ts). */
+  gone?: boolean;
   /** Coin is scarce there (the New World, the tribes): its markets barter. */
   scarce?: boolean;
   /**
@@ -149,6 +153,9 @@ export interface RealmsInfo {
   /** The wars going on when the game begins: their name, sides and the year they began. */
   wars: { name: string; a: number[]; d: number[]; start: number }[];
 }
+
+/** Who a resident is, wherever they are at the moment (worker/resident.ts). */
+export type KnownResident = Pick<PlacedPerson, 'name' | 'given' | 'female' | 'age' | 'trade' | 'look'>;
 
 export interface PlacedPerson {
   /** Their building, household and place in it: "<bid>#<household>#<member>". */

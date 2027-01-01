@@ -68,6 +68,13 @@ export class JournalScreen extends Screen {
     return [...this.play.session.cataclysm.known(), ...this.play.session.menaces.known(), ...this.play.session.fey.known()];
   }
 
+  /** The wars of the realm the wanderer is in (game/war/campaigns.ts). */
+  get wars() {
+    void this.state.version;
+    const s = this.play.session, gone = s.aftermath.lines();
+    return [...s.campaigns.known(), ...(gone.length ? [{ id: 'driven', name: 'Those you know, driven from their homes', who: `${gone.length}`, word: '', lines: gone }] : [])];
+  }
+
   /** The wanderer's own notices, wherever they are up (game/story/contracts.ts). */
   get posted(): { id: string; title: string; line: string }[] {
     void this.state.version;

@@ -128,6 +128,7 @@ export class Traces {
     return [
       ...this.list.filter((x) => x.known && !x.held).map((x) => ({ id: x.id, name: cap(TRACES[x.kind].name), note: `${this.age(x)}${x.why ? `; ${x.why}` : ''}`, lon: x.lon, lat: x.lat, icon: x.kind })),
       ...s.menaces.d.list.filter((m) => m.known).flatMap((m) => m.burnt.map((b) => ({ id: `burnt:${b.id}`, name: b.name, note: `burnt by ${m.who.by}'s men`, lon: b.lon, lat: b.lat, icon: 'village' as const }))),
+      ...s.aftermath.marks(),
       ...[s.cataclysm.d.now, ...s.cataclysm.d.past].filter((c) => c?.known).flatMap((c) => (c!.fallen ?? []).map((b) => ({ id: `fallen:${b.id}`, name: b.name, note: `fallen to ${c!.name}`, lon: b.lon, lat: b.lat, icon: 'village' as const }))),
     ];
   }

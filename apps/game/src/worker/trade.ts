@@ -128,12 +128,15 @@ export interface TradeSnapshot {
   beset?: number[];
   atWar: number[];
   kinds: [number, number, string][];
+  /** The towns another realm's than the seed's (game/war/campaigns.ts): by index, whose. */
+  taken?: [number, number][];
   /** The realms not yet known to the game: the tolls are the seed's, on the ways. */
   seedTolls: boolean;
 }
 
 /** Reckons a snapshot's days of trade over a world's markets; returns how much each stock moved (by market, a share of its target for each good). */
-export function tradeDays(nodes: MarketNode[], s: TradeSnapshot): [number, Float32Array][] {
+export function tradeDays(seeded: MarketNode[], s: TradeSnapshot): [number, Float32Array][] {
+  const taken = new Map(s.taken ?? []), nodes = taken.size ? seeded.map((m, i) => (taken.has(i) ? { ...m, realm: taken.get(i)! } : m)) : seeded;
   const stock = new Map<number, Float32Array>(s.moved.map(([i, v]) => [i, new Float32Array(v)]));
   const before = new Map<number, Float32Array>(s.moved.map(([i, v]) => [i, new Float32Array(v)]));
   const ones = new Float32Array(NG).fill(1);

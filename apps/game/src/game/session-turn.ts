@@ -51,6 +51,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
     ps.cataclysm.turn();
     ps.fey.turn();
     ps.traces.turn();
+    ps.aftermath.turn();
     ps.events.run();
   }
   const asking = aboard ? null : ps.quests.prepareHere();

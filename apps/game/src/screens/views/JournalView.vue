@@ -17,9 +17,11 @@ const HERBS = '#herbs';
 /** The page of others in the trade. */
 const TRADE = '#trade';
 const FOES = '#foes';
+const WARS = '#wars';
 const posted = computed(() => (void ui.version, screen.posted));
 const rivals = computed(() => (void ui.version, screen.rivals));
 const foes = computed(() => (void ui.version, screen.foes));
+const wars = computed(() => (void ui.version, screen.wars));
 const herbs = computed(() => (void ui.version, screen.herbs));
 const name = computed(() => (void ui.version, screen.name));
 /** Every quest state (game/quests/model.ts, QuestState), so none shows without a word. */
@@ -43,6 +45,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         <button :class="{ on: ui.selected === NAME }" @click="ui.selected = NAME">Reputation and Factions</button>
         <button :class="{ on: ui.selected === TRADE }" @click="ui.selected = TRADE">Adventurers and Rivals</button>
         <button v-if="foes.length" :class="{ on: ui.selected === FOES }" @click="ui.selected = FOES">Great foes and the fey</button>
+        <button v-if="wars.length" :class="{ on: ui.selected === WARS }" @click="ui.selected = WARS">The war</button>
         <button :class="{ on: ui.selected === HERBS }" @click="ui.selected = HERBS">Ingredients</button>
         <h3>Tasks, Jobs, and Quests</h3>
         <p v-if="!active.length" class="dim">Nothing. Notice boards and the people you meet may have work.</p>
@@ -68,6 +71,13 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
       <div v-else-if="ui.selected === FOES" class="body">
         <div class="title">Great foes and the fey</div>
         <template v-for="m in foes" :key="m.id">
+          <p><b>{{ m.name }}</b> <span class="dim">({{ m.who }})</span><br>{{ m.word }}</p>
+          <p v-for="l in m.lines" :key="l">{{ l }}</p>
+        </template>
+      </div>
+      <div v-else-if="ui.selected === WARS" class="body">
+        <div class="title">The war</div>
+        <template v-for="m in wars" :key="m.id">
           <p><b>{{ m.name }}</b> <span class="dim">({{ m.who }})</span><br>{{ m.word }}</p>
           <p v-for="l in m.lines" :key="l">{{ l }}</p>
         </template>

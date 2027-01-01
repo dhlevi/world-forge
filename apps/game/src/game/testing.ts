@@ -59,6 +59,10 @@ export class Testing {
         ],
       },
       {
+        name: 'The realms at war', now: `${s.campaigns.d.armies.length} armies in the field in the world; ${Object.keys(s.campaigns.d.held).length} towns have changed hands. ${s.campaigns.known().map((x) => x.name).join('; ') || 'No war here'}.`,
+        trials: [{ id: 'realm:war', label: 'War with a neighbour', why: nodes }, { id: 'realm:siege', label: 'The nearest town besieged', why: nodes }, { id: 'realm:fall', label: 'It falls', why: nodes }, { id: 'realm:sack', label: 'It falls, and is sacked', why: nodes }],
+      },
+      {
         name: 'The fey', now: !s.fey.here ? 'There are none in a world of humankind alone.' : `Seelie ${Math.round(s.fey.d.seelie)}, Unseelie ${Math.round(s.fey.d.unseelie)}. Bargains: ${s.fey.d.deals.length}.`,
         trials: !s.fey.here ? [] : [...(Object.keys(FEY) as FeyKind[]).map((k) => ({ id: `fey:${k}`, label: `Meet ${/^[aeiou]/.test(k) ? 'an' : 'a'} ${s.fey.formOf(`fey:${k}`)!.name}`, why: s.state.mode === 'local' ? null : 'Go down to the ground first.' })),
           ...(['seelie', 'unseelie'] as const).flatMap((c) => [50, 0, -50].map((n) => ({ id: `fey:${c}:${n}`, label: `${cap(c)} regard ${n}` }))), ...(['seelie', 'unseelie'] as const).map((c) => ({ id: `fey:hall:${c}`, label: `A village of the ${cap(c)}, about you`, why: s.state.mode === 'local' && s.game.z === null ? null : 'Go down to the open ground first.' })), { id: 'fey:kept', label: 'Let a year and a day be up', why: s.fey.d.deals.some((x) => !x.over) ? null : 'You have no word to keep.' }],
@@ -79,6 +83,7 @@ export class Testing {
   run(id: string): string {
     const s = this.s, t = this.groups().flatMap((g) => g.trials).find((x) => x.id === id), [what, a, b] = id.split(':'), c = s.cataclysm.d.now, m = this.warlord;
     if (!t || t.why) return t?.why ?? '';
+    if (what === 'realm') return s.campaigns.trial(a);
     if (what === 'end') {
       if (b) return s.cataclysm.to(Number(b), a as CataclysmKind);
       if (!c) return '';

@@ -156,6 +156,13 @@ export class GameMap {
     return this.at(tx, ty);
   }
 
+  /** The chunks here now, and the one a tile lies in. */
+  here(): Iterable<ChunkData> {
+    return this.chunks.values();
+  }
+  chunkAt(tx: number, ty: number): ChunkData | null {
+    return this.at(tx, ty)?.[0] ?? null;
+  }
   private at(tx: number, ty: number): [ChunkData, number] | null {
     const cx = Math.floor(tx / CHUNK), cy = Math.floor(ty / CHUNK);
     const c = this.fast.get(nkey(cx, cy));

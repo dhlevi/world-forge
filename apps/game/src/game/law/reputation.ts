@@ -17,6 +17,7 @@ import { Identity } from '../../actors/components/index';
 import { Inventory } from '../../actors/items/inventory';
 import { itemName, itemValue, type Item } from '../../actors/items/item';
 import type { PlaySession } from '../session';
+import type { LocalSite } from '../../worker/protocol';
 import { Outfits } from './outfits';
 import { cap, chebXY } from '../../util';
 
@@ -70,16 +71,23 @@ export class Renown {
     return this.s.game;
   }
 
+  /** Whose a settlement is now (a war may have moved it: game/war/campaigns.ts). */
+  private realmNow(x: LocalSite): Pick<RepScope, 'realm'> {
+    const r = this.s.campaigns.realmNow(x.id, x.realm);
+    return r ? { realm: r } : {};
+  }
+
   /** A settlement's city, region and kingdom, by its id (as far as the settlements about are known). */
   scopeOf(siteId: string | null | undefined): RepScope {
+    const realm = (x: LocalSite) => this.realmNow(x);
     const site = siteId ? this.g.sites.find((x) => x.id === siteId) : undefined;
     if (!site) return siteId ? { city: { id: siteId, name: this.g.hud.settlement?.id === siteId ? this.g.hud.settlement.name : siteId } } : {};
-    return { city: { id: site.id, name: site.name }, ...(site.region ? { region: site.region } : {}), ...(site.realm ? { realm: site.realm } : {}) };
+    return { city: { id: site.id, name: site.name }, ...(site.region ? { region: site.region } : {}), ...realm(site) };
   }
 
   /** Where the wanderer is: the settlement they are in; out in the country, the region of the nearest within 10 km. */
   here(): RepScope {
-    const g = this.g, town = g.hud.settlement;
+    const realm = (x: LocalSite) => this.realmNow(x), g = this.g, town = g.hud.settlement;
     if (town) return this.scopeOf(town.id);
     const x = (g.px + 0.5) * TILE_M, y = -(g.py + 0.5) * TILE_M;
     let best = null as (typeof g.sites)[number] | null, bd = COUNTRY_M;
@@ -87,7 +95,7 @@ export class Renown {
       const d = Math.hypot(st.x - x, st.y - y);
       if (d < bd && (st.region || st.realm)) [best, bd] = [st, d];
     }
-    return best ? { ...(best.region ? { region: best.region } : {}), ...(best.realm ? { realm: best.realm } : {}) } : {};
+    return best ? { ...(best.region ? { region: best.region } : {}), ...realm(best) } : {};
   }
 
   /** Those who see the wanderer now (for a deed with no witnesses of its own). */

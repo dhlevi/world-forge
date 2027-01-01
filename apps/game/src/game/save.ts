@@ -18,6 +18,8 @@ import type { SceneData } from './scene';
 import type { PiracyData } from './water/piracy';
 import type { ContractsData } from './story/contracts';
 import type { MenacesData } from './story/menaces';
+import type { AftermathData } from './war/aftermath';
+import type { CampaignsData } from './war/campaigns';
 import type { CataclysmData } from './story/cataclysm';
 import type { FeyData } from './fey/fey';
 import type { SurveyData } from './travel/survey';
@@ -144,6 +146,10 @@ export interface SaveParts {
   rivals?: RivalsData;
   /** The great foes at work, and those past (game/story/menaces.ts). */
   menaces?: MenacesData;
+  /** The realms' armies, and the towns that have changed hands (game/war/campaigns.ts). */
+  campaigns?: CampaignsData;
+  /** Those the wars have driven out whom the wanderer knows, and what they have seen of it (game/war/aftermath.ts). */
+  aftermath?: AftermathData;
   /** What is to end the world, and those ended (game/story/cataclysm.ts). */
   cataclysm?: CataclysmData;
   /** What the fey courts think of the wanderer, and the bargains made with them (game/fey/fey.ts). */

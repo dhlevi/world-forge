@@ -33,6 +33,8 @@ export function exportParts(s: PlaySession): SaveParts {
     rovers: s.rovers.export(),
     rivals: s.rivals.export(),
     menaces: s.menaces.export(),
+    campaigns: s.campaigns.export(),
+    aftermath: s.aftermath.export(),
     cataclysm: s.cataclysm.export(),
     fey: s.fey.export(),
     survey: s.survey.export(),
@@ -77,6 +79,8 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.rovers.import(r?.rovers);
   s.rivals.import(r?.rivals);
   s.menaces.import(r?.menaces);
+  s.campaigns.import(r?.campaigns);
+  s.aftermath.import(r?.aftermath);
   s.cataclysm.import(r?.cataclysm);
   s.fey.import(r?.fey);
   s.survey.import(r?.survey);

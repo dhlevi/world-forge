@@ -83,6 +83,21 @@ export class Opinions {
     }
   }
 
+  /** All who are remembered (as the wanderer's own self: not what a disguise is thought of), and the name of one. */
+  ids(): string[] {
+    return [...this.d.keys()].filter((k) => !k.includes('~'));
+  }
+  nameOf(id: string): string {
+    return this.d.get(id)?.name ?? '';
+  }
+  /** One known by another id from now (settled in another town: game/war/aftermath.ts), of the same mind, whomever the wanderer was taken for. */
+  rename(was: string, id: string): void {
+    for (const [k, o] of [...this.d]) if (k === was || k.startsWith(`${was}~`)) {
+      this.d.delete(k);
+      this.d.set(id + k.slice(was.length), o);
+    }
+  }
+
   /** Whether they have told the wanderer a thing of themselves. */
   has(id: string, what: Told): boolean {
     return !!this.d.get(id)?.told?.includes(what);

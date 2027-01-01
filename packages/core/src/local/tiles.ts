@@ -390,8 +390,9 @@ const OBJECT: Def[] = [
   // Tents (gen/nomads.ts): last, so that no tile's number changes.
   wall('felt', '#d6cdb6', 'a wall of felt', 'Thick grey-white felt over a lattice, roped about in bands.'),
   wall('hide', '#a87e52', 'a wall of hides', 'Sewn hides stretched over poles, a painted band along them.'),
-  // The towers at either hand of a town's gate (local/town-gates.ts).
+  // The towers at either hand of a town's gate (local/town-gates.ts); and one barred against an army (apps/game game/war/aftermath.ts).
   o('gate_tower', 'O', '#ffa83a', 'a gate tower', 'The middle of a tower at one side of a town gate: a gilded rim, and a great fire in an iron basket.', { opaque: true, group: 'townwall', join: 'mask4' }),
+  o('gate_barred', '#', '#a03a1c', 'a gate, barred', 'A great gate shut fast: broad leaves of dark red oak the whole width of the way, iron bands and a bar across them.', { opaque: true, toggle: 'gate_open', group: 'townwall', joins: ['palisade'], join: 'mask4' }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

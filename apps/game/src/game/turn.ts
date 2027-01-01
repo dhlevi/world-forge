@@ -7,6 +7,7 @@
  *    - the epidemics before the markets (sickness moves prices: `Markets.mods`);
  *    - the realms before the markets (wars, harvests and a thinned coin move prices) and before the
  *      coin (a realm's coin is reckoned from its fineness);
+ *    - the campaigns after the realms (who is at war) and before the markets (whose a town is, and a siege);
  *    - the markets before the coin (the coin of the place is the realm of the market about);
  *    - the coin before the train (a beast stolen loses its load, not the purse) and the rest.
  * 2. **The bubble** (`PlaySession.bubbleTurn`): on the local map only, the people and animals about
@@ -24,7 +25,7 @@ export interface Runs {
 }
 
 /** The world's simulations, in the order a turn runs them (see above). */
-export const WORLD_ORDER = ['curses', 'epidemics', 'realms', 'markets', 'coins', 'train', 'pests', 'zoonoses'] as const;
+export const WORLD_ORDER = ['curses', 'epidemics', 'realms', 'campaigns', 'markets', 'coins', 'train', 'pests', 'zoonoses'] as const;
 
 export type WorldPart = (typeof WORLD_ORDER)[number];
 

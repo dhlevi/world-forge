@@ -15,6 +15,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { Aftermath } from '../war/aftermath';
 import { Cataclysms } from '../story/cataclysm';
 import { Courts } from '../fey/courts';
 import { Traces } from '../events/traces';
@@ -190,7 +191,7 @@ export class Fieldcraft {
       out.push({ id: 'wash', label: 'Wash' });
     } else if (outdoors && g.wetAt(x, y) === 'puddle') out.push({ id: 'drink', label: 'Drink from the puddle', why: d > 1 ? 'Go to the puddle first.' : null });
     // Felling and stakes (game/field/woodcraft.ts), pits and fences (game/field/trapping.ts; stage 3).
-    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.footholds.actions(x, y), ...s.servants.actions(x, y), ...s.magic.high.actions(x, y), ...s.residents.actions(x, y), ...s.cataclysm.actions(x, y), ...s.fey.courts.actions(x, y), ...s.traces.actions(x, y), ...s.wood.actions(x, y), ...s.herbs.actions(x, y), ...s.mining.actions(x, y), ...s.boats.actions(x, y), ...s.ferries.actions(x, y), ...s.diving.actions(x, y), ...s.devotion.actions(x, y), ...s.fires.actions(x, y), ...s.digging.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.homesteads.actions(x, y), ...s.earthwork.actions(x, y), ...s.stockcraft.actions(x, y), ...s.homeWorks.actions(x, y), ...s.farms.actions(x, y), ...s.hauling.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
+    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.footholds.actions(x, y), ...s.servants.actions(x, y), ...s.magic.high.actions(x, y), ...s.residents.actions(x, y), ...s.cataclysm.actions(x, y), ...s.fey.courts.actions(x, y), ...s.traces.actions(x, y), ...s.aftermath.actions(x, y), ...s.wood.actions(x, y), ...s.herbs.actions(x, y), ...s.mining.actions(x, y), ...s.boats.actions(x, y), ...s.ferries.actions(x, y), ...s.diving.actions(x, y), ...s.devotion.actions(x, y), ...s.fires.actions(x, y), ...s.digging.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.homesteads.actions(x, y), ...s.earthwork.actions(x, y), ...s.stockcraft.actions(x, y), ...s.homeWorks.actions(x, y), ...s.farms.actions(x, y), ...s.hauling.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;
   }
 
@@ -319,6 +320,7 @@ export class Fieldcraft {
     if (Cataclysms.IDS.has(id)) await s.cataclysm.act(id);
     if (Courts.IDS.has(id)) s.fey.courts.act(id);
     if (Traces.IDS.has(id)) await s.traces.act(id, x, y);
+    if (Aftermath.IDS.has(id)) s.aftermath.act(id, x, y);
     if (Woodcraft.IDS.has(id)) await s.wood.act(id, x, y);
     if (Herbs.IDS.has(id)) await s.herbs.act(id, x, y);
     if (Mining.IDS.has(id)) await s.mining.act(id, x, y);

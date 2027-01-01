@@ -87,6 +87,11 @@ export interface Requests {
   /** Every realm's harvest as of a day (worker/trade.ts; game/economy/realms.ts). */
   harvests: { ask: { seed: string; day: number; startDoy: number }; answer: [number, number, number][] };
   /** A prison keep's cells about a tile (its prison block): the plain cells, the condemned cell, the gate (worker/prison.ts; justice.md, J2). */
+  /** Whether a settlement has walls, and whether a place is within them (game/war/aftermath.ts). */
+  wallsAt: { ask: { site: string; lon: number; lat: number }; answer: { walled: boolean; inside: boolean } };
+  /** A resident by their id ("<building>#<household>#<member>"), as they live there. */
+  resident: { ask: { id: string }; answer: import('./protocol').KnownResident | null };
+  /** The cells of a prison about a place. */
   prisonCells: { ask: { x: number; y: number }; answer: PrisonCells | null };
   /** The prison a court at a place sends its long terms to (worker/prison.ts; justice.md, J3). */
   nearestPrison: { ask: { lon: number; lat: number }; answer: PrisonPlace | null };

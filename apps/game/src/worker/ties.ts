@@ -31,7 +31,7 @@ export function forgetTies(): void {
 }
 
 /** The building features of a plan, with their bid. */
-function buildingsOf(plan: PlanFeature[]): PlanFeature[] {
+export function buildingsOf(plan: PlanFeature[]): PlanFeature[] {
   return plan.filter((f) => f.properties.kind === 'building' && f.geometry.type === 'Polygon' && f.properties.bid !== undefined && f.properties.tree !== 'top');
 }
 

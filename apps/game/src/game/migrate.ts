@@ -188,6 +188,11 @@ export function checkSave(s: Json): string[] {
   const pc = s.piracy;
   need(pc === undefined || (isObj(pc) && isObj(pc.heads) && Array.isArray(pc.havens) && (pc.sail === undefined || (isObj(pc.sail) && Array.isArray(pc.sail.lots) && isNum(pc.sail.gap)))), 'the piracy is damaged');
   need(s.contracts === undefined || (isObj(s.contracts) && Array.isArray(s.contracts.list)), 'the notices of your own are damaged');
+  const am = s.aftermath;
+  need(am === undefined || (isObj(am) && Array.isArray(am.uprooted) && am.uprooted.every((u) => isObj(u) && typeof u.was === 'string' && typeof u.id === 'string' && isNum(u.arrives) && isObj(u.to) && typeof u.to.id === 'string')), 'those driven out by the wars are damaged');
+  const cp = s.campaigns;
+  need(cp === undefined || (isObj(cp) && isNum(cp.day) && Array.isArray(cp.armies) && cp.armies.every((a) => isObj(a) && typeof a.id === 'string' && typeof a.at === 'string' && isNum(a.realm) && isNum(a.men))
+    && isObj(cp.held) && Object.values(cp.held).every((h) => isObj(h) && isNum(h.realm) && isNum(h.was)) && Array.isArray(cp.born) && Array.isArray(cp.news)), 'the armies are damaged');
   need(s.menaces === undefined || (isObj(s.menaces) && Array.isArray(s.menaces.list)), 'the great foes are damaged');
   need(s.traces === undefined || Array.isArray(s.traces), 'what has been left on the roads is damaged');
   need(s.living === undefined || (isObj(s.living) && isObj(s.living.did)), 'how you have been living is damaged');

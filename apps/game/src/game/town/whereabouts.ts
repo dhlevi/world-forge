@@ -73,6 +73,11 @@ export class Whereabouts {
     this.list = [...this.list.filter((x) => x.id !== k.id), k];
   }
 
+  /** Lets go of where someone lived (they are there no more). */
+  forget(id: string): void {
+    this.list = this.list.filter((x) => x.id !== id);
+  }
+
   /** What is known of where people live in a settlement. */
   inSite(siteId: string): Known[] {
     return this.list.filter((k) => k.siteId === siteId);
@@ -93,7 +98,7 @@ export class Whereabouts {
       }
     }
     for (const p of this.s.life.people.values()) {
-      if (!out.has(p.key)) out.set(p.key, { id: p.key, name: p.name, given: p.given, siteId: p.siteId, siteName: p.siteName, lon: p.lon, lat: p.lat, why: 'from your old life' });
+      if (!out.has(p.key)) out.set(p.key, { id: p.key, name: p.name, given: p.given, siteId: p.siteId, siteName: p.siteName, lon: p.lon, lat: p.lat, why: p.key.startsWith('moved:') ? 'driven from their home' : 'from your old life' });
     }
     return [...out.values()];
   }

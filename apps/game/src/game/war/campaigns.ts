@@ -1,0 +1,634 @@
+/**
+ * The realms' wars on the ground (docs/design/armies.md, stage A1): their armies, which march the roads between the towns with their men,
+ * food and spirit, meet in battle, and sit down before the enemy's towns; the towns that fall, sacked or not, and what a peace gives back;
+ * realms that lose their last town and are no more; and the risings after, which may bring them back, or make a new realm. Who is at war
+ * with whom is game/economy/realms.ts; the numbers are rules/war.ts.
+ *
+ * A town that changes hands does so in the markets' own list (`Markets.hold`), so that its prices, coin, tolls, law and talk go with it.
+ * A day at a time, for all the wars of the world, near and far, from the seed: the same world has the same wars, but for what the
+ * wanderer does.
+ */
+import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { personName } from '@worldforge/core/lore/names';
+import type { MarketNode, RealmNode } from '../../worker/protocol';
+import { cap, DAY, kmBetween, listAnd } from '../../util';
+import { startDay } from '../weather/calendar';
+import * as W from '../../rules/war';
+import type { WarState } from '../economy/realms';
+import type { PlaySession } from '../session';
+
+export interface Army {
+  id: string;
+  realm: number;
+  /** Who leads it. */
+  by: string;
+  men: number;
+  /** The men it set out with. */
+  full: number;
+  food: number;
+  spirit: number;
+  /** The town it is at, or left last; and the one it is bound for on this leg of its way. */
+  at: string;
+  to?: { id: string; left: number; arrives: number };
+  siege?: { since: number; garrison: number; stores: number };
+  /** Going home. */
+  home?: true;
+  /** Staying where it is till then (a town newly taken). */
+  rest?: number;
+}
+export interface Held {
+  /** The realm that has it, the realm it was the seed's town of, and since when. */
+  realm: number;
+  was: number;
+  since: number;
+  sacked?: number;
+}
+export interface WarNews {
+  t: number;
+  text: string;
+  lon: number;
+  lat: number;
+}
+export interface CampaignsData {
+  n: number;
+  day: number;
+  armies: Army[];
+  held: Record<string, Held>;
+  /** Realms with no town left: since when, and who had the last of them. */
+  gone: Record<number, { t: number; by: number }>;
+  /** Realms made in play: the realm each broke from, its name and its first town. */
+  born: { id: number; from: number; name: string; town: string }[];
+  /** By realm at war: the men first sent, the men lost, and the day its last army was broken. */
+  toll: Record<number, { sent: number; lost: number; broken?: number }>;
+  news: WarNews[];
+  /** The villages about a town raided by an army that sat down before it: when, and by which realm (the latest few). */
+  raids: Record<string, { t: number; by: number }[]>;
+  /** Towns sacked, and when (those given back too). */
+  sacked: Record<string, number>;
+}
+const NONE = (): CampaignsData => ({ n: 0, day: -1, armies: [], held: {}, gone: {}, born: [], toll: {}, news: [], raids: {}, sacked: {} });
+/** News kept and how long it is talked of; how far word of it goes; told as it happens this near; an army seen on the travel map this near, and a siege. */
+const NEWS_MOST = 160, NEWS_D = 100, WORD_KM = 700, TOLD_KM = 120, SEEN_KM = 60, SIEGE_KM = 160;
+/** Days caught up at once at most. */
+const CATCH_UP = 90;
+/** Realms made in play have ids from here. */
+const BORN = 1_000_000;
+
+export class Campaigns {
+  d: CampaignsData = NONE();
+  private applied = false;
+  private towns = new Map<number, MarketNode[]>();
+  /** The towns before which an army sits, by their id. */
+  private before = new Map<string, Army>();
+
+  /** A town fallen, sacked or not; and the villages about one raided (game/war/aftermath.ts). */
+  onFall: (m: MarketNode, sacked: boolean) => void = () => {};
+  onRaid: (m: MarketNode) => void = () => {};
+
+  constructor(private readonly s: Pick<PlaySession, 'game' | 'realms' | 'markets' | 'travel' | 'o'>) {
+    s.realms.strain = (w) => this.strain(w);
+    s.realms.onPeace = (w) => this.peace(w);
+  }
+
+  // ---- What is known of the world -----------------------------------------------------------------------
+
+  private get nodes(): MarketNode[] {
+    return this.s.markets.nodes ?? [];
+  }
+  private node(id: string): MarketNode | undefined {
+    return this.s.markets.at(id);
+  }
+  name(realm: number): string {
+    return W.spoken(this.s.realms.realm(realm)?.name ?? 'a realm');
+  }
+  private rnd(key: string): number {
+    return (hashString(`${this.s.o.settings.seed}#campaign#${key}`) % 1e6) / 1e6;
+  }
+  townsOf(realm: number): MarketNode[] {
+    return this.towns.get(realm) ?? [];
+  }
+  private sort(): void {
+    this.towns = new Map();
+    for (const m of this.nodes) if (m.realm >= 0) {
+      const l = this.towns.get(m.realm);
+      if (l) l.push(m);
+      else this.towns.set(m.realm, [m]);
+    }
+  }
+
+  /** The towns that have changed hands, and the realms made and gone, put upon the seed's (once both are here). */
+  private apply(): boolean {
+    if (this.applied) return true;
+    if (!this.s.markets.nodes || !this.s.realms.info) return false;
+    this.applied = true;
+    for (const b of this.d.born) this.make(b);
+    for (const [id, h] of Object.entries(this.d.held)) this.s.markets.hold(id, h.realm);
+    for (const k of Object.keys(this.d.gone)) {
+      const r = this.s.realms.realm(Number(k));
+      if (r) r.gone = true;
+      this.friends(Number(k));
+    }
+    this.sort();
+    for (const id of Object.keys(this.d.held)) this.borders(this.node(id));
+    this.sieges();
+    return true;
+  }
+  /** A realm made in play, like the one it broke from but for its name. */
+  private make(b: CampaignsData['born'][number]): RealmNode | null {
+    const from = this.s.realms.realm(b.from), at = this.node(b.town);
+    if (!from || !at) return null;
+    const { rebels: _r, gone: _g, ...rest } = from;
+    return this.s.realms.add({ ...rest, id: b.id, name: b.name, lon: at.lon, lat: at.lat, people: at.pop * 12, wealth: (this.s.realms.info?.realms.length ?? 1) - 1, nb: [], rel: {}, claims: [] });
+  }
+  /** Those who would have a fallen realm back are the rebels of the one that has its towns (game/law/factions.ts). */
+  private friends(realm: number): void {
+    const by = this.s.realms.realm(this.d.gone[realm]?.by ?? -1);
+    if (by && !by.gone) by.rebels = { name: `the friends of ${this.name(realm)}`, cause: `to raise ${this.name(realm)} again, which ${this.name(by.id)} conquered`, unrest: 0.6 };
+  }
+  /** The realms about a town that has changed hands border one another. */
+  private borders(m: MarketNode | undefined): void {
+    if (!m) return;
+    for (const [i] of m.nb) this.s.realms.border(m.realm, this.nodes[i]?.realm ?? -1);
+  }
+  private sieges(): void {
+    this.before = new Map(this.d.armies.filter((a) => a.siege).map((a) => [a.at, a]));
+  }
+
+  // ---- As the days go -----------------------------------------------------------------------------------
+
+  run(): void {
+    if (!this.apply()) return;
+    const day = Math.floor(this.s.game.time / DAY);
+    if (this.d.day < 0) this.d.day = day - 1;
+    if (day <= this.d.day) return;
+    for (let k = Math.max(this.d.day + 1, day - CATCH_UP); k <= day; k++) this.daily(k);
+    this.d.day = day;
+    this.d.news = this.d.news.filter((n) => this.s.game.time - n.t < NEWS_D * DAY).slice(-NEWS_MOST);
+  }
+
+  private daily(day: number): void {
+    this.muster(day);
+    for (const a of [...this.d.armies]) if (this.d.armies.includes(a)) this.go(a, day);
+    this.meet(day);
+    if (day % 30 === 0) this.risings(day);
+  }
+
+  /** The armies of the realms at war raised, and those of the realms at peace sent home. */
+  private muster(day: number): void {
+    const at = new Set(this.s.realms.wars.flatMap((w) => [...w.a, ...w.d]));
+    if (this.d.armies.some((a) => !at.has(a.realm))) this.d.armies = this.d.armies.filter((a) => at.has(a.realm));
+    for (const k of Object.keys(this.d.toll)) if (!at.has(Number(k))) delete this.d.toll[Number(k)];
+    for (const realm of at) {
+      const towns = this.townsOf(realm), want = W.armiesOf(towns.length), have = this.d.armies.filter((a) => a.realm === realm).length, r = this.s.realms.realm(realm);
+      if (have >= want || !r) continue;
+      const first = !this.d.toll[realm], toll = (this.d.toll[realm] ??= { sent: 0, lost: 0 });
+      if (!first && (toll.lost > toll.sent * W.BLED || day - (toll.broken ?? -1e9) < W.RAISED_AGAIN_D)) continue;
+      for (let i = have; i < (first ? want : have + 1); i++) {
+        const n = ++this.d.n, men = Math.round(W.menOf(r.people, want) * (0.8 + 0.4 * this.rnd(`men#${n}`))), from = this.front(realm, towns, i);
+        if (first) toll.sent += men;
+        const ci = r.culture ?? 0, who = personName(ci, false, mulberry32(hashString(`${this.s.o.settings.seed}#marshal#${n}`))).full;
+        this.d.armies.push({ id: `a${n}`, realm, by: who, men, full: men, food: W.FOOD_FULL, spirit: W.SPIRIT_FULL, at: from.id });
+      }
+    }
+    this.sieges();
+  }
+  /** Where a realm's armies gather: its greater towns nearest the enemy. */
+  private front(realm: number, towns: MarketNode[], i: number): MarketNode {
+    const foes = this.s.realms.enemies(realm).flatMap((e) => this.townsOf(e)), step = Math.max(1, Math.floor(foes.length / 40)), some = foes.filter((_, k) => k % step === 0);
+    const far = (m: MarketNode): number => some.reduce((d, f) => Math.min(d, kmBetween(m.lon, m.lat, f.lon, f.lat)), 1e6) - Math.min(120, m.pop / 200);
+    const by = towns.map((m) => ({ m, d: far(m) })).sort((a, b) => a.d - b.d);
+    return by[Math.min(by.length - 1, i * 3)].m;
+  }
+
+  private foe(a: number, b: number): boolean {
+    return a !== b && b >= 0 && this.s.realms.kind(a, b) === 'war';
+  }
+  /** Whether an army may go by a town as a friend: its own realm's, or one that is on its side. */
+  private friendly(a: Army, realm: number): boolean {
+    return realm === a.realm || (realm >= 0 && this.s.realms.sideBySide(a.realm, realm));
+  }
+
+  /** The next town on the way to the nearest that `goal` wants, over the roads of its own side (and the sea, dearly). */
+  private way(a: Army, goal: (m: MarketNode) => boolean): { next: MarketNode; km: number; sea: boolean } | null {
+    const nodes = this.nodes, from = this.s.markets.indexOf(a.at);
+    if (from < 0) return null;
+    const dist = new Map<number, number>([[from, 0]]), first = new Map<number, { i: number; km: number; sea: boolean }>(), done = new Set<number>(), open: [number, number][] = [[0, from]];
+    for (let n = 0; open.length && n < 900; n++) {
+      let k = 0;
+      for (let j = 1; j < open.length; j++) if (open[j][0] < open[k][0]) k = j;
+      const [d, i] = open.splice(k, 1)[0];
+      if (done.has(i)) continue;
+      done.add(i);
+      const m = nodes[i];
+      if (i !== from && goal(m)) {
+        const f = first.get(i)!;
+        return { next: nodes[f.i], km: f.km, sea: f.sea };
+      }
+      if (i !== from && !this.friendly(a, m.realm) && m.realm >= 0) continue;
+      for (const [j, km, sea] of m.nb) {
+        if (!nodes[j] || done.has(j)) continue;
+        const r = nodes[j].realm;
+        if (r >= 0 && !this.friendly(a, r) && !this.foe(a.realm, r)) continue;
+        const nd = d + (sea ? km / 3 + 250 : km);
+        if (nd >= (dist.get(j) ?? Infinity)) continue;
+        dist.set(j, nd);
+        first.set(j, i === from ? { i: j, km, sea: !!sea } : first.get(i)!);
+        open.push([nd, j]);
+      }
+    }
+    return null;
+  }
+
+  private go(a: Army, day: number): void {
+    const now = day * DAY;
+    if (a.to) {
+      if (now < a.to.arrives) return void this.eat(a, W.FORAGE.march);
+      a.at = a.to.id;
+      delete a.to;
+    }
+    const m = this.node(a.at);
+    if (!m) return this.gone(a, day);
+    if (a.siege) return this.siege(a, m, day);
+    const own = this.friendly(a, m.realm);
+    if (own) {
+      const toll = this.d.toll[a.realm];
+      a.food = Math.min(W.FOOD_FULL, a.food + W.REST.food);
+      a.spirit = Math.min(W.SPIRIT_FULL, a.spirit + W.REST.spirit);
+      if (a.men < a.full && toll && toll.lost < toll.sent * W.BLED) a.men = Math.min(a.full, Math.round(a.men + a.full * W.REST.men));
+      // (Winter quarters: none sets out from its own towns.)
+      if (a.food < W.FOOD_FULL * 0.8 || a.spirit < 50 || a.men < a.full * 0.5 || now < (a.rest ?? 0) || W.winter(day + startDay(), m.lat)) return;
+      delete a.rest;
+      delete a.home;
+    } else if (!this.eat(a, W.FORAGE.march)) return this.gone(a, day);
+    if (!own && this.foe(a.realm, m.realm) && !a.home) {
+      const garrison = W.garrisonOf(m.pop, m.tier);
+      if (!this.before.has(m.id) && W.dares(a.men, garrison) && a.spirit > W.TURN.spirit && a.food > W.TURN.food) {
+        a.siege = { since: now, garrison, stores: W.storesOf(this.rnd(`stores#${m.id}#${day}`), this.s.realms.harvest(m.realm)) };
+        this.before.set(m.id, a);
+        this.s.markets.stir();
+        this.raid(a, m, day);
+        return this.tell(day, m, `${cap(this.name(a.realm))} has laid siege to ${m.name}: ${Math.round(a.men / 100) * 100 || 100} men under ${a.by}.`);
+      }
+      a.home = true;
+    }
+    const w = a.home ? this.way(a, (x) => this.friendly(a, x.realm)) : this.way(a, (x) => {
+      const by = this.before.get(x.id);
+      if (this.friendly(a, x.realm)) return !!by && this.foe(a.realm, by.realm) && a.men > by.men * 0.6;
+      return this.foe(a.realm, x.realm) && !by && W.dares(a.men, W.garrisonOf(x.pop, x.tier));
+    });
+    if (!w) return own ? undefined : this.gone(a, day);
+    a.to = { id: w.next.id, left: now, arrives: now + Math.max(1, Math.ceil(w.km / (w.sea ? W.SAIL_KM : W.MARCH_KM))) * DAY };
+  }
+
+  /** The country about a town burnt by those who have come to besiege it. */
+  private raid(a: Army, m: MarketNode, day: number): void {
+    if (this.rnd(`raid#${m.id}#${day}`) >= W.RAID.chance) return;
+    // (Those of late, and none so old that nothing is left of it but the places nobody came back to.)
+    (this.d.raids[m.id] ??= []).push({ t: day * DAY, by: a.realm });
+    if (this.d.raids[m.id].length > 4) this.d.raids[m.id].shift();
+    this.tell(day, m, `There is smoke all about ${m.name}: ${this.name(a.realm)} is burning the villages there.`);
+    this.onRaid(m);
+  }
+
+  /** A day's food eaten, `found` of it from the country. Whether it is an army still. */
+  private eat(a: Army, found: number): boolean {
+    a.food = Math.max(0, a.food - 1 + found);
+    if (!a.food) {
+      this.loses(a, W.STARVE.men);
+      a.spirit = Math.max(0, a.spirit - W.STARVE.spirit);
+    }
+    return a.men >= W.LEAST_MEN;
+  }
+  private loses(a: Army, share: number): void {
+    const n = Math.round(a.men * share);
+    a.men -= n;
+    const t = this.d.toll[a.realm];
+    if (t) t.lost += n;
+  }
+  /** An army broken up: its men dead, taken or gone home. */
+  private gone(a: Army, day: number): void {
+    this.d.armies = this.d.armies.filter((x) => x !== a);
+    if (this.before.get(a.at) === a) {
+      this.before.delete(a.at);
+      this.s.markets.stir();
+    }
+    const t = this.d.toll[a.realm];
+    if (t) t.broken = day;
+  }
+  private rise(a: Army): void {
+    delete a.siege;
+    if (this.before.get(a.at) === a) this.before.delete(a.at);
+    a.home = true;
+    this.s.markets.stir();
+  }
+
+  private siege(a: Army, m: MarketNode, day: number): void {
+    const s = a.siege!, days = Math.floor(day - s.since / DAY), r = (k: string): number => this.rnd(`${k}#${a.id}#${day}`);
+    // (Peace, or the town another's meanwhile.)
+    if (!this.foe(a.realm, m.realm)) return this.rise(a);
+    if (!this.eat(a, W.FORAGE.siege)) return this.gone(a, day);
+    if (a.spirit < W.TURN.spirit || a.food < 1) {
+      this.rise(a);
+      return this.tell(day, m, `The siege of ${m.name} is lifted: the army of ${this.name(a.realm)} has gone home hungry.`);
+    }
+    if (days % 10 === 9) a.spirit = Math.max(0, a.spirit - 3);
+    if (s.stores > 0) s.stores--;
+    else {
+      s.garrison = Math.max(20, Math.round(s.garrison * 0.97));
+      if (r('yield') < W.YIELD_DAY) return this.falls(a, m, day, r('sack') < W.SACK.yield, 'starved into opening its gates');
+    }
+    if (!W.stormToday(a.men, a.spirit, s.garrison, days, r('storm'))) return;
+    const won = r('carried') < W.stormChance(a.men, a.spirit, s.garrison);
+    this.loses(a, won ? W.STORM.won : W.STORM.lost);
+    if (won) return this.falls(a, m, day, r('sack') < W.SACK.storm, 'stormed');
+    a.spirit = Math.max(0, a.spirit - 15);
+    s.garrison = Math.round(s.garrison * 0.85);
+    this.tell(day, m, `The men of ${this.name(a.realm)} went at the walls of ${m.name}, and were thrown back with great loss.`);
+  }
+
+  /** A town taken. */
+  falls(a: Army, m: MarketNode, day: number, sack: boolean, how: string): void {
+    const was = m.realm;
+    delete a.siege;
+    a.rest = (day + W.STAYS_D) * DAY;
+    this.before.delete(m.id);
+    a.spirit = Math.min(90, a.spirit + 15);
+    a.food = Math.max(a.food, 20);
+    a.men = Math.max(W.LEAST_MEN, Math.round(a.men * 0.95));
+    if (sack) this.d.sacked[m.id] = day * DAY;
+    this.tell(day, m, `${m.name} has fallen to ${this.name(a.realm)}, ${how}${sack ? ', and sacked: three days of fire and plunder' : ''}.`, true);
+    this.hold(m, a.realm, day);
+    if (!this.townsOf(was).length) this.ends(was, a.realm, day, m);
+    this.onFall(m, sack);
+  }
+
+  /** A town another's from now. */
+  private hold(m: MarketNode, realm: number, day: number): void {
+    const had = this.d.held[m.id], was = had?.was ?? m.realm;
+    if (realm === was) delete this.d.held[m.id];
+    else this.d.held[m.id] = { realm, was, since: day * DAY };
+    this.s.markets.hold(m.id, realm);
+    this.sort();
+    this.borders(m);
+  }
+
+  /** A realm with no town left is no more: its wars are over, and its friends are rebels in the realm that ended it. */
+  private ends(realm: number, by: number, day: number, m: MarketNode): void {
+    const r = this.s.realms.realm(realm);
+    if (!r) return;
+    r.gone = true;
+    this.d.gone[realm] = { t: day * DAY, by };
+    this.d.armies = this.d.armies.filter((a) => a.realm !== realm);
+    this.s.realms.leaves(realm);
+    this.friends(realm);
+    this.tell(day, m, `${cap(this.name(realm))} is no more. Its last town is ${this.name(by)}'s, and those who would not kneel have taken to the hills.`, true);
+  }
+
+  /** Armies that come upon each other: at one town, or on one road from its two ends. */
+  private meet(day: number): void {
+    const all = this.d.armies;
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      if (!this.d.armies.includes(a) || !this.d.armies.includes(b)) continue;
+      const town = !a.to && !b.to && a.at === b.at, road = !!a.to && !!b.to && a.to.id === b.at && b.to.id === a.at;
+      if ((town || road) && this.foe(a.realm, b.realm)) this.battle(a, b, day);
+    }
+  }
+  private battle(a: Army, b: Army, day: number): void {
+    const k = `${a.id}#${b.id}#${day}`, f = W.fight(a, b, [this.rnd(`x#${k}`), this.rnd(`y#${k}`), this.rnd(`z#${k}`)]), [win, lose] = f.won ? [a, b] : [b, a], m = this.node(a.at)!;
+    const men = a.men + b.men, lifted = lose.siege ? m.name : null;
+    this.loses(a, f.a);
+    this.loses(b, f.b);
+    win.spirit = Math.min(95, win.spirit + 10);
+    lose.spirit = Math.max(5, lose.spirit - 28);
+    this.tell(day, m, `There has been a battle ${a.to ? `on the road from ${m.name}` : `before ${m.name}`}, ${men > 12000 ? 'the greatest in living memory' : men > 4000 ? 'a great one' : 'a small, hard one'}: ${this.name(win.realm)} has the field, and ${this.name(lose.realm)} left its dead on it.${lifted ? ` The siege of ${lifted} is broken.` : ''}`);
+    if (lose.men < W.LEAST_MEN) return this.gone(lose, day);
+    if (lose.siege) this.rise(lose);
+    lose.home = true;
+    // Back the way it came, or to the nearest town of its own.
+    const back = this.way(lose, (x) => this.friendly(lose, x.realm));
+    if (lose.to) {
+      lose.to = { id: lose.at, left: day * DAY, arrives: (day + 2) * DAY };
+      return;
+    }
+    if (back) lose.to = { id: back.next.id, left: day * DAY, arrives: (day + Math.max(1, Math.ceil(back.km / W.MARCH_KM))) * DAY };
+    else if (!this.friendly(lose, m.realm)) this.gone(lose, day);
+  }
+
+  // ---- War and peace -----------------------------------------------------------------------------------
+
+  /** What brings a war's end nearer: towns lost, and men (added to the month's chance). */
+  private strain(w: WarState): number {
+    let out = 0;
+    for (const r of [w.a[0], w.d[0]]) {
+      const lost = Object.values(this.d.held).filter((h) => h.was === r && h.realm !== r).length, t = this.d.toll[r];
+      if (lost && lost >= (lost + this.townsOf(r).length) / 3) out += W.STRAIN.towns;
+      if (t && t.lost > t.sent * W.BLED * 0.8) out += W.STRAIN.blood;
+    }
+    return out;
+  }
+  /** The peace: what is kept of what was taken, and what is given back. In words. */
+  private peace(w: WarState): string {
+    const day = Math.floor(this.s.game.time / DAY), on = (side: number[], other: number[]) => Object.entries(this.d.held).filter(([, h]) => side.includes(h.realm) && other.includes(h.was) && h.since > w.since - DAY);
+    const a = on(w.a, w.d), d = on(w.d, w.a), kept: string[] = [], back: string[] = [];
+    for (const [list, better] of [[a, a.length >= d.length], [d, d.length > a.length]] as const) for (const [id, h] of list) {
+      const m = this.node(id);
+      if (!m) continue;
+      if (!this.d.gone[h.was] && this.rnd(`back#${id}#${w.id}`) < (better ? W.GIVEN_BACK.better : W.GIVEN_BACK.worse)) {
+        this.hold(m, h.was, day);
+        back.push(m.name);
+      } else kept.push(`${m.name} to ${this.name(h.realm)}`);
+    }
+    for (const x of this.d.armies) if (x.siege && !this.foe(x.realm, this.node(x.at)?.realm ?? -1)) this.rise(x);
+    const few = (l: string[]) => (l.length > 4 ? `${listAnd(l.slice(0, 3))} and ${l.length - 3} more` : listAnd(l));
+    return `${kept.length ? ` By its terms ${few(kept)} ${kept.length > 1 ? 'go' : 'goes'} for good.` : ''}${back.length ? ` ${cap(few(back))} ${back.length > 1 ? 'are' : 'is'} given back.` : ''}`;
+  }
+
+  /** A month's risings: a town against the stranger who holds it, and an unruly town for itself. */
+  private risings(day: number): void {
+    const mo = Math.floor(day / 30);
+    for (const [id, h] of Object.entries(this.d.held)) {
+      const m = this.node(id), gone = !!this.d.gone[h.was];
+      if (!m || day - h.since / DAY < W.UNEASY_D || this.s.realms.kind(h.realm, h.was) === 'war' || this.rnd(`rise#${id}#${mo}`) >= (gone ? W.RISING.gone : W.RISING.held)) continue;
+      const by = h.realm;
+      if (gone) {
+        delete this.d.gone[h.was];
+        const r = this.s.realms.realm(h.was);
+        if (r) delete r.gone;
+      }
+      this.hold(m, h.was, day);
+      this.tell(day, m, gone ? `${m.name} has risen, and driven out the men of ${this.name(by)}. ${cap(this.name(h.was))} is proclaimed again in its market place.` : `${m.name} has risen against ${this.name(by)}, and opened its gates to ${this.name(h.was)} again.`, true);
+      if (!this.townsOf(by).length) this.ends(by, h.was, day, m);
+      else this.s.realms.war(by, h.was, `the rising of ${m.name}`);
+    }
+    for (const r of [...(this.s.realms.info?.realms ?? [])]) {
+      const towns = this.townsOf(r.id);
+      if (r.gone || towns.length < 5 || (r.rebels?.unrest ?? 0) < W.UNRULY || this.rnd(`break#${r.id}#${mo}`) >= W.BREAK_MONTH * 5) continue;
+      // Its town furthest from the seat, of those of some size.
+      const m = [...towns].sort((a, b) => kmBetween(b.lon, b.lat, r.lon, r.lat) - kmBetween(a.lon, a.lat, r.lon, r.lat)).slice(0, 5).sort((a, b) => b.pop - a.pop)[0];
+      const b = { id: BORN + this.d.born.length, from: r.id, name: `the Free Commons of ${m.name}`, town: m.id };
+      if (this.nodes.some((x) => x.realm === b.id) || !this.make(b)) continue;
+      this.d.born.push(b);
+      this.hold(m, b.id, day);
+      this.tell(day, m, `${cap(r.rebels!.name)} have taken ${m.name} and hanged its reeve. They call it ${b.name}, and own no lord. ${cap(this.name(r.id))} is sending an army.`, true);
+      this.s.realms.war(r.id, b.id, `the war of ${m.name}`);
+    }
+  }
+
+  // ---- What is heard and seen of it ---------------------------------------------------------------------
+
+  private km(lon: number, lat: number): number {
+    const [x, y] = this.s.travel.party();
+    return kmBetween(x, y, lon, lat);
+  }
+  /** Told of: as it happens where it is near (`great`: anywhere in the realm), and talked of after. */
+  private tell(day: number, m: MarketNode, text: string, great = false): void {
+    this.d.news.push({ t: day * DAY, text, lon: m.lon, lat: m.lat });
+    const here = this.s.realms.hereRealm();
+    if (this.km(m.lon, m.lat) < TOLD_KM || (great && here >= 0 && (m.realm === here || this.d.held[m.id]?.was === here))) this.s.game.say(`Word comes: ${text}`);
+  }
+  /** The news of the wars about, latest first, for talk. */
+  news(lon: number, lat: number): string[] {
+    const now = this.s.game.time;
+    return this.d.news.filter((n) => now - n.t < NEWS_D * DAY && kmBetween(lon, lat, n.lon, n.lat) < WORD_KM).reverse().slice(0, 4).map((n) => n.text);
+  }
+  /** Where an army is now. */
+  where(a: Army): { lon: number; lat: number } {
+    const m = this.node(a.at)!, to = a.to ? this.node(a.to.id) : undefined;
+    if (!a.to || !to) return { lon: m.lon, lat: m.lat };
+    const f = Math.max(0, Math.min(1, (this.s.game.time - a.to.left) / Math.max(1, a.to.arrives - a.to.left)));
+    return { lon: m.lon + (to.lon - m.lon) * f, lat: m.lat + (to.lat - m.lat) * f };
+  }
+  /** How long an army has sat before a town. */
+  private sat(a: Army): string {
+    const d = Math.floor((this.s.game.time - a.siege!.since) / DAY);
+    return d < 2 ? 'newly come' : `these ${d} days`;
+  }
+  /** What an army is at, in a few words. */
+  doing(a: Army): string {
+    const m = this.node(a.at)!;
+    return a.siege ? `besieging ${m.name}, ${this.sat(a)}` : a.to ? `${a.home ? 'falling back' : 'marching'} to ${this.node(a.to.id)?.name ?? 'the next town'}` : `lying at ${m.name}`;
+  }
+  /** An army within so far of the wanderer, the nearest. */
+  near(km: number): Army | null {
+    let best: Army | null = null, bd = km;
+    for (const a of this.d.armies) {
+      const at = this.where(a), d = this.km(at.lon, at.lat);
+      if (d < bd) [best, bd] = [a, d];
+    }
+    return best;
+  }
+  private seen(): Army[] {
+    return this.d.armies.filter((a) => {
+      const at = this.where(a);
+      return this.km(at.lon, at.lat) < (a.siege ? SIEGE_KM : SEEN_KM);
+    });
+  }
+  private strength(a: Army): string {
+    return `some ${(Math.max(1, Math.round(a.men / 100)) * 100).toLocaleString()} men`;
+  }
+  /** The armies about, for the travel map. */
+  destinations(): { id: string; name: string; note: string; lon: number; lat: number }[] {
+    return this.seen().map((a) => ({ id: `army:${a.id}`, name: `An army of ${this.name(a.realm)}`, note: `${this.strength(a)} under ${a.by}, ${this.doing(a)}`, ...this.where(a) }));
+  }
+  /** The wars of the realm the wanderer is in, for the journal. */
+  known(): { id: string; name: string; who: string; word: string; lines: string[] }[] {
+    if (!this.applied) return [];
+    const here = this.s.realms.hereRealm(), now = this.s.game.time, months = (w: WarState) => Math.max(1, Math.round((now - w.since) / (30 * DAY)));
+    return this.s.realms.wars.filter((w) => w.a.includes(here) || w.d.includes(here)).map((w) => {
+      const taken = (side: number[], other: number[]) => Object.entries(this.d.held).filter(([, h]) => side.includes(h.realm) && other.includes(h.was) && h.since > w.since - DAY).map(([id]) => this.node(id)?.name ?? id);
+      const sides = [...w.a, ...w.d], a = taken(w.a, w.d), d = taken(w.d, w.a), about = this.seen().filter((x) => sides.includes(x.realm));
+      return {
+        id: w.id, name: cap(w.name), who: months(w) > 24 ? `${Math.round(months(w) / 12)} years of it` : months(w) === 1 ? 'a month of it' : `${months(w)} months of it`,
+        word: `${cap(listAnd(w.a.map((x) => this.name(x))))} against ${listAnd(w.d.map((x) => this.name(x)))}.`,
+        lines: [
+          ...(a.length ? [`Taken by ${this.name(w.a[0])} and its friends: ${listAnd(a)}.`] : []), ...(d.length ? [`Taken by ${this.name(w.d[0])} and its friends: ${listAnd(d)}.`] : []),
+          ...about.map((x) => `${x.by}, for ${this.name(x.realm)}: ${this.strength(x)}, ${this.doing(x)}.`),
+          ...(a.length || d.length ? [] : ['No town has changed hands in it yet.']),
+        ],
+      };
+    });
+  }
+  /** What the wars have done to a town, for one who comes to it, and for its notice board. */
+  account(id: string): string[] {
+    const m = this.node(id), h = this.d.held[id], a = this.before.get(id), sacked = this.d.sacked[id], now = this.s.game.time, out: string[] = [];
+    if (!m || m.id !== id) return out;
+    if (a) out.push(`An army of ${this.name(a.realm)} lies before the walls: ${this.strength(a)}, ${this.sat(a)}. Bread is counted out by the slice.`);
+    if (sacked !== undefined && now - sacked < W.SACK_D * DAY) out.push(`It was sacked ${this.ago(sacked)}. Whole streets stand burnt, and many who lived here have gone.`);
+    if (h) out.push(`${cap(this.name(h.realm))} took it ${this.ago(h.since)}; before that it was ${this.name(h.was)}'s${this.d.gone[h.was] ? ', which is no more' : ''}.`);
+    return out;
+  }
+  private ago(t: number): string {
+    const d = Math.max(0, (this.s.game.time - t) / DAY);
+    return d < 14 ? 'a few days ago' : d < 60 ? 'some weeks ago' : d < 700 ? `${Math.round(d / 30)} months ago` : `${Math.round(d / 365)} years ago`;
+  }
+
+  // ---- What it does to the rest -------------------------------------------------------------------------
+
+  /** What it does to a town's market (game/economy/markets.ts). */
+  marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null {
+    const sacked = this.d.sacked[m.id], age = sacked === undefined ? 1 : (this.s.game.time - sacked) / (W.SACK_D * DAY);
+    if (this.before.has(m.id)) return { food: 2.5, arms: 1.6, cond: -35, why: 'the siege' };
+    if (age < 1) return { food: 1 + 0.4 * (1 - age), arms: 1.1, cond: Math.round(-40 * (1 - age)), why: 'the sack of the town' };
+    const h = this.d.held[m.id];
+    return h && this.s.game.time - h.since < W.UNEASY_D * DAY ? { food: 1.1, arms: 1.2, cond: -10, why: 'its new masters' } : null;
+  }
+  /** The army before a town, by the town's id. */
+  besieger(id: string): Army | undefined {
+    return this.before.get(id);
+  }
+  besets(m: MarketNode): boolean {
+    return this.before.has(m.id);
+  }
+  /** Whose a place is now, if it has changed hands: a town's own, or by the nearest town a village's (game/law/reputation.ts). */
+  realmNow(id: string, seed: { id: string; name: string } | undefined): { id: string; name: string } | undefined {
+    if (!seed || !this.applied) return seed;
+    const h = this.d.held[id] ?? (this.node(id) ? undefined : this.d.held[this.s.markets.nearestTown(...this.s.travel.party())?.id ?? '']);
+    return h && seed.id === `k${h.was}` ? { id: `k${h.realm}`, name: this.name(h.realm) } : seed;
+  }
+
+  // ---- For trying it out (game/testing.ts) ----------------------------------------------------------------
+
+  /** Here: the nearest town, and the realms about it to be at war with. */
+  trial(what: string): string {
+    if (!this.apply()) return 'The realms are still being reckoned.';
+    const m = this.s.markets.nearestTown(...this.s.travel.party()), t = this.s.game.time, day = Math.floor(t / DAY);
+    if (!m || m.realm < 0) return 'No realm has this country.';
+    let foe = this.s.realms.enemies(m.realm).find((x) => this.townsOf(x).length);
+    if (foe === undefined) {
+      const b = this.s.realms.realm(m.realm)?.nb.find((x) => this.townsOf(x).length && !this.s.realms.realm(x)?.gone);
+      if (b === undefined) return 'It has no neighbour to be at war with.';
+      this.s.realms.war(b, m.realm);
+      foe = b;
+      if (what === 'war') return `${cap(this.name(b))} has gone to war with ${this.name(m.realm)}.`;
+    }
+    if (what === 'war') return `It is at war already, with ${this.name(foe)}.`;
+    this.muster(day);
+    let a = this.before.get(m.id);
+    if (!a) {
+      a = this.d.armies.find((x) => x.realm === foe);
+      if (!a) this.d.armies.push(a = { id: `a${++this.d.n}`, realm: foe, by: 'Captain Orm', men: 3000, full: 3000, food: 40, spirit: 70, at: m.id });
+      if (a.siege) this.rise(a);
+      delete a.to;
+      delete a.home;
+      const g = W.garrisonOf(m.pop, m.tier);
+      Object.assign(a, { at: m.id, men: Math.max(a.men, g * 3), food: 40, spirit: 70, siege: { since: t, garrison: g, stores: 60 } });
+      this.sieges();
+      (this.d.raids[m.id] ??= []).push({ t, by: foe });
+      this.onRaid(m);
+      this.s.markets.stir();
+    }
+    if (what === 'siege') return `${this.strength(a)} of ${this.name(foe)} are before ${m.name}.`;
+    this.falls(a, m, day, what === 'sack', 'stormed');
+    return `${m.name} has fallen.`;
+  }
+
+  export(): CampaignsData {
+    return { ...this.d };
+  }
+  import(d: CampaignsData | undefined): void {
+    this.d = d ? { ...NONE(), ...d } : NONE();
+    this.applied = false;
+    this.before.clear();
+  }
+}

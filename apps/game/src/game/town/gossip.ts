@@ -190,6 +190,9 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
   }
   // A great foe at work about, or master here (game/story/menaces.ts).
   for (const [title, text, by] of [...s.cataclysm.board(site), ...s.menaces.board(site)]) add(title, text, by);
+  // Word of the wars about, and what they have done here (game/war/campaigns.ts).
+  for (const line of s.campaigns.account(site.id).slice(0, 1)) add('To the people of this town', line, 'the council');
+  for (const line of s.campaigns.news(site.lon, site.lat).slice(0, 1)) add('Word of the war', line, 'the crier');
   // One gone after the board's own work, and not come back (game/story/rivals.ts).
   for (const line of s.rivals.news(site.lon, site.lat).filter((t) => /should have been back/.test(t)).slice(0, 1)) add('Not come back', line, 'a friend');
   // Word from the ships, in a port (game/water/sea-news.ts; water.md, W5).

@@ -204,6 +204,7 @@ Seen from straight above, as in RimWorld: the top of the wall fills the tile. Al
 | `wall_felt` | Thick grey-white felt over a lattice, roped about in bands. | blocks, hides | join (16), group wall | `#` #d6cdb6 |
 | `wall_hide` | Sewn hides stretched over poles, a painted band along them. | blocks, hides | join (16), group wall | `#` #a87e52 |
 | `gate_tower` | The middle of a tower at one side of a town gate: a gilded rim, and a great fire in an iron basket. | blocks, hides | join (16), group townwall | `O` #ffa83a |
+| `gate_barred` | A great gate shut fast: broad leaves of dark red oak the whole width of the way, iron bands and a bar across them. | blocks, hides, opens: gate_open | join (16), group townwall | `#` #a03a1c |
 
 ## Stairs and ways down
 
@@ -703,4 +704,4 @@ Small things scattered over open ground with no object on it, drawn only: they b
 
 ## Totals
 
-63 ground tiles, 207 objects and 16 decorations: 1666 frames in all with every variant and join drawn.
+63 ground tiles, 208 objects and 16 decorations: 1682 frames in all with every variant and join drawn.

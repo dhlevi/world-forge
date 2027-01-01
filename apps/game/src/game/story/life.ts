@@ -41,6 +41,10 @@ export class Life {
   /** Where the people of the character's life live (by tie key), as placed in the world. */
   readonly people = new Map<string, TiePlaced>();
 
+  /** Where some of them live now, driven from their homes by a war (by tie key), and others so driven whom the wanderer knows (game/war/aftermath.ts). */
+  readonly moved = new Map<string, string>();
+  settlers: () => TieFolk[] = () => [];
+
   constructor(private readonly s: PlaySession) {}
 
   private get history(): History | undefined {
@@ -49,14 +53,24 @@ export class Life {
 
   /** The settlement a tie lives in (its own, or the home's by name, or where the game began). */
   private siteOf(t: Tie): string {
+    const now = t.name ? this.moved.get(tieKey(t)) : undefined;
+    if (now) return now;
     if (t.who?.site) return t.who.site;
     const byName = t.who?.home ? this.s.o.sites?.find((x) => x.name === t.who!.home) : undefined;
     return byName?.id ?? this.s.o.site.id;
   }
 
-  /** The living ties, as people to place in the world. */
+  /** The people placed again, some of them having moved. */
+  async place(): Promise<TiePlaced[]> {
+    const placed = (await this.s.world.ties?.(this.folk())) ?? [];
+    this.people.clear();
+    for (const p of placed) this.people.set(p.key, p);
+    return placed;
+  }
+
+  /** The living ties, as people to place in the world; and the settlers. */
   folk(): TieFolk[] {
-    const out: TieFolk[] = [];
+    const out: TieFolk[] = this.settlers();
     for (const t of this.history?.d.ties ?? []) {
       if (t.alive === false) continue;
       // A friend who is kin (a sibling who stood by you) is the same person, placed once.
@@ -79,15 +93,11 @@ export class Life {
    * quest and its obligations.
    */
   async begin(isNew: boolean): Promise<void> {
-    const ask = this.s.world.ties;
-    const folk = this.folk();
-    if (!ask || !folk.length) {
+    if (!this.s.world.ties || !this.folk().length) {
       if (isNew) await this.obligations([]);
       return;
     }
-    const placed = await ask(folk);
-    this.people.clear();
-    for (const p of placed) this.people.set(p.key, p);
+    const placed = await this.place();
     // Remembered as the character knows them: their names, and what they think of the wanderer.
     const ops = this.s.people.opinions, now = this.s.game.time;
     for (const t of this.history?.d.ties ?? []) {

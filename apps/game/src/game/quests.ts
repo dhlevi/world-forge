@@ -195,6 +195,14 @@ export class Quests implements QuestEngine {
     return this.country.has(h.key) ? null : this.prepare(h.key, h.lon, h.lat);
   }
 
+  /** Someone in the quests who lives elsewhere now (game/war/aftermath.ts). */
+  moved(was: string, now: Pick<RoleRef, 'id' | 'siteId' | 'siteName' | 'lon' | 'lat'>): void {
+    for (const q of this.list) for (const r of [q.giver, ...Object.values(q.roles)]) if (r?.kind === 'person' && r.id === was) {
+      Object.assign(r, now);
+      delete r.placeId;
+    }
+  }
+
   countryOf(key: string): Country | null {
     return this.country.get(key) ?? null;
   }

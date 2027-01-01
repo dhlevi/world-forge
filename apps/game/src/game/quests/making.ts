@@ -130,7 +130,7 @@ export function holds(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | nu
       // A vampire or a were seen in the town about, and not yet destroyed (game/magic/sightings.ts).
       case 'town.vampire': return s.magic.sightings.haunted('vampire').length > 0;
       case 'town.were': return s.magic.sightings.haunted('were').length > 0;
-      case 'town.open': return !s.epidemics.isShut(s.justice.settlement()?.id);
+      case 'town.open': return !s.epidemics.isShut(s.justice.settlement()?.id) && !s.campaigns.besieger(s.justice.settlement()?.id ?? '');
       // A port with ships sailing to another (water.md, W5).
       case 'town.port': return (c?.ports?.length ?? 0) > 0;
       // Vermin at the giver's place (game/sickness/pests.ts).
