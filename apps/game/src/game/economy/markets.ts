@@ -102,6 +102,8 @@ export function priceWord(f: number): string {
  * less.
  */
 export interface MarketsCtx {
+  /** Years are going by (game/story/heirs.ts). */
+  passing?: boolean;
   world: Pick<SessionWorld, 'markets' | 'trade'>;
   game: Pick<Game, 'time' | 'hud'>;
   travel: Pick<Travel, 'party'>;
@@ -113,6 +115,8 @@ export interface MarketsCtx {
   /** A great foe at work about (game/story/menaces.ts): what it does to a market, and whose roads are beset; none in tests that leave it out. */
   /** The realms' wars on the ground (game/war/campaigns.ts): a town besieged, sacked or newly taken. */
   campaigns?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
+  /** The laws of its realm, where they are felt in its towns (game/war/rule.ts); none in tests that leave it out. */
+  rule?: { realmHit(realm: number): { cond: number; why: string } | null };
   /** A settlement of the wanderer's that takes trade from it (game/home/village.ts); none in tests that leave it out. */
   village?: { marketHit(m: MarketNode): { cond: number; why: string } | null };
   menaces?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
@@ -338,6 +342,11 @@ export class Markets {
         cond -= 10;
         why.push('the war');
       }
+    }
+    const law = this.s.rule?.realmHit(realm);
+    if (law) {
+      cond += law.cond;
+      why.push(law.why);
     }
     // A realm's coin thinned to pay for its war buys less (E5: game/economy/realms.ts).
     // And what a coin is worth abroad, prices at home answer: a strong realm's coin buys more there, a weak one's less (`worthOf`).
@@ -855,9 +864,10 @@ export class Markets {
     const from = this.day < 0 ? day : Math.max(this.day, day - 60);
     const inWorker = !!this.s.world.trade && !!this.nodes;
     // (Many days caught up at once, the traders are reckoned only for the last ten of them.)
-    for (let d = from + 1; d <= day; d++) this.dayPasses(!inWorker && day - d < CATCH_UP_CARRY);
+    // (Nor in years that go by: the prices of the last days of them are what will be met with. game/story/heirs.ts)
+    for (let d = from + 1; d <= day; d++) this.dayPasses(!inWorker && !this.s.passing && day - d < CATCH_UP_CARRY);
     this.day = day;
-    if (inWorker) {
+    if (inWorker && !this.s.passing) {
       this.tradeOwed = Math.min(CATCH_UP_CARRY, this.tradeOwed + (day - from));
       this.sendTrade();
     }

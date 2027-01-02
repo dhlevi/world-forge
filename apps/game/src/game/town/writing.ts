@@ -95,7 +95,8 @@ export function mixedWords(tokens: Token[], culture: number, known: number): { t
       continue;
     }
     words++;
-    const sense = t.gloss.split(/[-.]/)[0].replace(/_/g, ' ');
+    // (A name is itself, all of it: "Stands-in-Fire" is not "Stands".)
+    const sense = t.form === t.gloss ? t.gloss : t.gloss.split(/[-.]/)[0].replace(/_/g, ' ');
     const grammar = /^[^a-z]*[A-Z][^a-z]*$/.test(sense);
     const knows = !grammar && knowsSense(culture, sense, known);
     if (knows) got++;

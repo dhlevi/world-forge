@@ -13,6 +13,7 @@ import { personName } from '@worldforge/core/lore/names';
 import type { MarketNode, RealmNode } from '../../worker/protocol';
 import { cap, DAY, kmBetween, listAnd } from '../../util';
 import { startDay } from '../weather/calendar';
+import { RAISED } from '../../rules/realm';
 import * as W from '../../rules/war';
 import { linesKm } from '../../rules/battle';
 import type { WarState } from '../economy/realms';
@@ -111,7 +112,7 @@ export class Campaigns {
   /** Whether a battle is to wait for the wanderer, who will be in it (game/war/battles.ts). */
   waits: (p: Pending) => boolean = () => false;
 
-  constructor(private readonly s: Pick<PlaySession, 'game' | 'realms' | 'markets' | 'travel' | 'o'>) {
+  constructor(private readonly s: Pick<PlaySession, 'game' | 'realms' | 'markets' | 'travel' | 'o'> & { rule?: Pick<PlaySession['rule'], 'laws'> }) {
     s.realms.strain = (w) => this.strain(w);
     s.realms.onPeace = (w) => this.peace(w);
   }
@@ -218,7 +219,7 @@ export class Campaigns {
       const first = !this.d.toll[realm], toll = (this.d.toll[realm] ??= { sent: 0, lost: 0 });
       if (!first && (toll.lost > toll.sent * W.BLED || day - (toll.broken ?? -1e9) < W.RAISED_AGAIN_D)) continue;
       for (let i = have; i < (first ? want : have + 1); i++) {
-        const n = ++this.d.n, men = Math.round(W.menOf(r.people, want) * (0.8 + 0.4 * this.rnd(`men#${n}`))), from = this.front(realm, towns, i);
+        const n = ++this.d.n, men = Math.round(W.menOf(r.people, want) * (this.s.rule ? RAISED[this.s.rule.laws(realm).levy] : 1) * (0.8 + 0.4 * this.rnd(`men#${n}`))), from = this.front(realm, towns, i);
         if (first) toll.sent += men;
         const ci = r.culture ?? 0, who = personName(ci, false, mulberry32(hashString(`${this.s.o.settings.seed}#marshal#${n}`))).full;
         this.d.armies.push({ id: `a${n}`, realm, by: who, men, full: men, food: W.FOOD_FULL, spirit: W.SPIRIT_FULL, at: from.id });
@@ -546,6 +547,30 @@ export class Campaigns {
     this.tell(day, m, `There is a ${name}, since yesterday. Nobody has heard of it, and it has a flag.`, true);
     if (!this.townsOf(from).length) this.ends(from, b.id, day, m);
     else this.s.realms.war(from, b.id, `the war of ${m.name}`);
+    return b.id;
+  }
+  /** Whether the realms and the markets are both here, and set to rights. */
+  ready(): boolean {
+    return this.apply();
+  }
+  /** Where a realm is ruled from: the greatest of its towns by its seat. */
+  seat(realm: number): MarketNode | undefined {
+    const r = this.s.realms.realm(realm);
+    return r && [...this.townsOf(realm)].sort((a, b) => kmBetween(a.lon, a.lat, r.lon, r.lat) - a.pop / 2000 - (kmBetween(b.lon, b.lat, r.lon, r.lat) - b.pop / 2000))[0];
+  }
+  /** Something that all the country will hear of. */
+  cries(m: MarketNode, text: string, great = false): void {
+    this.tell(Math.floor(this.s.game.time / DAY), m, text, great);
+  }
+  /** Some of a realm's towns gone their own way together (game/war/rule.ts): a realm, at war with the one it was. Its number. */
+  breaks(from: number, towns: MarketNode[], name: string): number | null {
+    const day = Math.floor(this.s.game.time / DAY), b = { id: BORN + this.d.born.length, from, name, town: towns[0]?.id };
+    if (!b.town || this.nodes.some((x) => x.realm === b.id) || !this.make(b)) return null;
+    this.d.born.push(b);
+    const r = this.s.realms.realm(b.id), was = this.s.realms.realm(from);
+    if (r && was) r.people = Math.round((was.people * towns.length) / (this.townsOf(from).length || 1));
+    for (const m of [...towns]) this.hold(m, b.id, day);
+    this.s.realms.war(from, b.id, `the war of the two crowns of ${was?.name.replace(/^.* of /, '') ?? 'the country'}`);
     return b.id;
   }
   /** A town goes back to the realm it was of, by its own hand; or to the one that had the last of that. */

@@ -291,6 +291,15 @@ function reignsOf(c: Ctx, id: number): Reign[] {
   return out;
 }
 
+/** Who rules a unit now, in short, for a game's own reckoning of who follows them (none: a league, or nobody). */
+export interface RulerNow { styled: string; /** The title, for a man and for a woman. */ titles: [string, string]; given: string; family: string; female: boolean; born: number; from: number; how: string; elected: boolean }
+export function rulerNow(c: Ctx, id: number): RulerNow | null {
+  const x = reignsOf(c, id).at(-1), gov = c.units[id].gov;
+  if (!x) return null;
+  const p = x.person, known = p.full.replace(/^.*\(born (.*)\)$/, '$1');
+  return { styled: x.styled, titles: [x.title, FEM[x.title] ?? x.title], given: p.given, family: known.startsWith(`${p.given} `) ? known.slice(p.given.length + 1) : '', female: p.female, born: p.born, from: x.from, how: x.how, elected: ELECTED.has(gov) || gov === 'colony' };
+}
+
 function rulerAt(c: Ctx, id: number, year: number): Reign | undefined {
   const top = c.units[id];
   const rs = reignsOf(c, top.parent >= 0 && c.units[top.parent].seat === top.seat ? top.parent : id);

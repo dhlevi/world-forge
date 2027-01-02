@@ -8,6 +8,12 @@ export class FamilyScreen extends WarbandScreen {
     void this.state.rev;
     return this.play.session.children.sections();
   }
+  /** Handing it on has a window of its own (screens/heir.ts), in this one's place. */
+  override act(id: string, sure = false): void {
+    if (id !== 'ch:retire|go') return super.act(id, sure);
+    this.close();
+    this.play.session.host.heir?.();
+  }
   protected override does(id: string): string {
     return this.play.session.children.act(id);
   }

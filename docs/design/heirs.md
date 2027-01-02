@@ -9,7 +9,10 @@ Design and as built: stage 4 of [values.md](values.md). Backlog N70.
 - **Bringing them up** depends on how much one is there. At home there are choices, and things they ask. Away, whoever minds them decides. A husband or wife who is minding
   children will not go on the road, unless somebody else has them, or they are given up, at a risk. Being away, or losing them, comes back later.
 - **The years between.** One who retires early has the years lived through properly: wars, towns, prices.
-- **Dying with no heir** depends on the realm (values.md; stage 5).
+- **Who follows:** whoever was named; or whom the husband or wife would have; or the eldest. One passed over who is not close to the wanderer minds it.
+- **What passes:** the land and any title to the heir; coin shared among all the children; belongings; some of the name, good and bad; and enemies.
+- **One who has retired** lives on at home, can be talked to, grows old and dies.
+- **Dying with no heir** depends on the realm ([kingdoms.md](kingdoms.md)).
 
 ## Run 1, as built (N70, 1 January 2027): children
 
@@ -39,7 +42,29 @@ The family's window is opened from the homestead's, or in talk with a husband, w
 
 Not built: the nurse as a person; a child at the wanderer's side on the road; children taken by enemies; what a grown child does of their own; a cradle.
 
-## Run 2, to build
+## Run 2, as built (N70, 1 January 2027): handing it on
 
-Retiring (from a homestead, a town or a throne), and dying with an heir. The years between, for an heir not yet grown. A short history of them. Playing on as the heir: their
-skills, values, name, and what is left to them. A parent retired, who can be met.
+`rules/heirs.ts` (numbers and words), `game/home/kin.ts` (`session.kin`), `game/story/heirs.ts`, `screens/heir.ts`; `scripts/heirs-test.ts`.
+
+**When.** Retiring is in the family's window, at home or in a town: now, or when the heir is of age (eighteen), or five or ten years after. Dead, the wanderer's window offers it beside a new life.
+
+**Who.** Any child not given up. Named in the family's window; else the one most like the husband or wife in what they hold to, if there is one living; else the eldest.
+
+**The years between** (`years`) go five days at a time, with nothing of the map or the body. Sickness, realms, campaigns, markets, great foes, world-enders, rivals, the homestead, the settlement,
+the marriage and the children all go on. Taxes are taken as paid. Trade between markets and harvests are left out until play begins again. Once a year what has changed is looked at, within 400 km, and made into a line: births, callings, towns taken,
+wars, foes, what fell. People may die of age. Sixteen years took 12 seconds on the slow test machine, in a world of 7,800 towns.
+
+**The new life** (`succeed`) is a save made from this one, with another in the wanderer's place. It takes the old save's place in the list.
+- *Passes:* land, buildings, beasts, ships, camps, maps, a settlement and how it stands; a crown and its army; coin (purse, jar and bank) in equal shares; 35 in a hundred of a good name and 45 of a bad one; 45 in a hundred
+  of what anyone thought who thought strongly (a robber's grudge, a friend); soldiers' grudges; rivals.
+- *Ends:* crimes, work in hand, companions, memberships, debts to the houses, vows, spells, bargains with the fey, the marriage.
+- One who retires leaves their things in a heap by the door of the house. The dead lie where they fell, with what they had on them, and their purse.
+
+**The heir.** Traits half from the parent and half by chance (an adopted child's all by chance), and one or two points by calling. Skills from what they learned. Reads if schooled. Conscience from what they were brought up to. Sets out with the gear of their calling.
+
+**Their people.** Parents live at the homestead, if it has a house. An hour's advice a day teaches what they were good at, to a little short of what they knew. They die by the year, seldom under sixty.
+Brothers and sisters passed over, fourteen or more, who thought less than 40 of the parent, come within five months to say so, in a town. Given a third of one's coin, or a place (Persuasion), it is settled. If not, they tell the watch of some town that it was stolen.
+
+F8, Children: a brother or sister comes about it.
+
+Not built: brothers and sisters as people to be met; the old wanderer asked along; a grave; the fields kept sown.

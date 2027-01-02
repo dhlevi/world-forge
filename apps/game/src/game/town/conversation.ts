@@ -519,6 +519,7 @@ export class Conversation {
     // A neighbour of the wanderer's homestead (game/home/neighbours.ts).
     for (const o of this.s.marriage.options(this.r)) out.push({ ...o, why: cold && !this.s.marriage.is(this.r.p.id) ? 'They do not want to hear it.' : o.why ?? talk });
     for (const o of this.s.children.options(this.r)) out.push(o);
+    for (const o of this.s.kin.options(this.r)) out.push(o);
     for (const o of this.s.neighbours.options(this.r)) out.push({ ...o, why: cold ? 'They will not deal with you.' : o.why ?? simple });
     // A keeper of a labyrinth's gate (game/below/labyrinth.ts): the fee paid to them, and their book.
     for (const o of this.s.labyrinths.talkOptions(this.r)) out.push({ ...o, why: o.why ?? simple });
@@ -719,6 +720,7 @@ export class Conversation {
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
         else if (/^(ct|dk):/.test(id)) this.say(this.s.cataclysm.choose(this.r, id));
         else if (id.startsWith('fe:')) this.fey(id);
+        else if (id.startsWith('kin:')) this.say(this.s.kin.choose(this.r, id));
         else if (id === 'ch:open') this.s.host.family?.();
         else if (id === 'warband') this.s.host.warband?.();
         else if (/^so:(stay|siege)/.test(id)) {

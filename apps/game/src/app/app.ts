@@ -299,6 +299,12 @@ export class GameApp {
     this.makeWorld();
   }
 
+  /** A game taken up by the wanderer's heir (game/story/heirs.ts): it takes the place of the old one in the list. */
+  async takeUp(s: SaveFile): Promise<void> {
+    await writeSave(s);
+    this.startFromSave(s);
+  }
+
   async importSave(text: string): Promise<void> {
     this.state.error = '';
     try {

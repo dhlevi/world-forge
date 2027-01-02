@@ -25,7 +25,9 @@ import type { SiegesData } from './war/sieges';
 import type { WarbandData } from './war/warband';
 import type { CommandData } from './war/command';
 import type { CrownData } from './story/crown';
+import type { RuleData } from './war/rule';
 import type { ChildrenSave } from './home/children';
+import type { KinData } from './home/kin';
 import type { MarriageSave } from './home/marriage';
 import type { ConscienceData } from './wanderer/conscience';
 import type { ReignData } from './story/reign';
@@ -171,12 +173,16 @@ export interface SaveParts {
   /** The wanderer in a warlord's place (game/story/reign.ts), and a realm of their own after it (game/story/crown.ts). */
   reign?: ReignData;
   crown?: CrownData;
+  /** Who rules each realm, its laws, and who holds its towns, where it is not as the world was made (game/war/rule.ts). */
+  rule?: RuleData;
   /** The wanderer's own conscience (game/wanderer/conscience.ts). */
   conscience?: ConscienceData;
   /** Courting, and the wanderer's marriage (game/home/marriage.ts). */
   marriage?: MarriageSave;
   /** The wanderer's children (game/home/children.ts). */
   children?: ChildrenSave;
+  /** Their parents, and their brothers and sisters, where they have followed another (game/home/kin.ts). */
+  kin?: KinData;
   /** What is to end the world, and those ended (game/story/cataclysm.ts). */
   cataclysm?: CataclysmData;
   /** What the fey courts think of the wanderer, and the bargains made with them (game/fey/fey.ts). */

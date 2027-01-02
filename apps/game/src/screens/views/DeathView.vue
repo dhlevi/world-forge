@@ -16,7 +16,8 @@ const days = Math.floor(d.at / 86400) + 1;
     <p v-if="screen.scars.length" class="dim">They bore {{ screen.scars.join('; ') }}.</p>
     <p class="dim">The world goes on without them. A new character may begin in it, where what happened stays: the dead stay dead, and {{ d.name }}'s body lies where they fell.</p>
     <div class="acts">
-      <button class="primary" @click="screen.newLife()">Begin a new life in this world</button>
+      <button v-if="screen.heir" class="primary" @click="screen.goOn()">Go on as {{ screen.heir }}</button>
+      <button :class="{ primary: !screen.heir }" @click="screen.newLife()">Begin a new life in this world</button>
       <button @click="screen.toTitle()">Return to the title</button>
       <button @click="screen.close()">Look at the map one last time</button>
     </div>
@@ -27,5 +28,5 @@ const days = Math.floor(d.at / 86400) + 1;
 .death { width: min(460px, 92vw); }
 .death h2 { margin: 0; font-weight: 500; color: #c0392b; }
 .death p { margin: 4px 0; }
-.acts { display: flex; gap: 8px; margin-top: 10px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 </style>

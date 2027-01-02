@@ -197,6 +197,10 @@ export function checkSave(s: Json): string[] {
   need(mr === undefined || (isObj(mr) && (mr.suits === undefined || isObj(mr.suits)) && (mr.spouse === undefined || (isObj(mr.spouse) && isObj(mr.spouse.p) && isNum(mr.spouse.strain) && isNum(mr.spouse.seen) && isNum(mr.spouse.jar)))), 'your marriage is damaged');
   const ch = s.children;
   need(ch === undefined || (isObj(ch) && (ch.list === undefined || (Array.isArray(ch.list) && ch.list.every((c) => isObj(c) && isNum(c.born) && isNum(c.bond) && isObj(c.v) && isObj(c.care) && Array.isArray(c.ways) && Array.isArray(c.asked))))), 'your children are damaged');
+  const kn = s.kin;
+  need(kn === undefined || (isObj(kn) && Array.isArray(kn.line) && kn.line.length > 0 && Array.isArray(kn.elders) && kn.elders.every((e) => isObj(e) && isObj(e.p) && isNum(e.born)) && Array.isArray(kn.siblings)), 'your people are damaged');
+  const rl = s.rule;
+  need(rl === undefined || (isObj(rl) && isNum(rl.month) && isObj(rl.by) && isObj(rl.gov) && Object.values(rl.gov).every((g) => g === null || (isObj(g) && isObj(g.v) && isNum(g.loyal) && isNum(g.born)))), 'who rules the realms is damaged');
   const cn = s.conscience;
   need(cn === undefined || (isObj(cn) && isObj(cn.v) && isNum(cn.v.mercy) && Array.isArray(cn.quiet)), 'your conscience is damaged');
   const rg = s.reign, cw = s.crown;

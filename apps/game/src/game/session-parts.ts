@@ -42,9 +42,11 @@ export function exportParts(s: PlaySession): SaveParts {
     command: s.command.export(),
     reign: s.reign.export(),
     crown: s.crown.export(),
+    rule: s.rule.export(),
     conscience: s.conscience.export(),
     marriage: s.marriage.export(),
     children: s.children.export(),
+    kin: s.kin.export(),
     cataclysm: s.cataclysm.export(),
     fey: s.fey.export(),
     survey: s.survey.export(),
@@ -97,10 +99,12 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.warband.import(r?.warband);
   s.command.import(r?.command);
   s.reign.import(r?.reign);
+  s.rule.import(r?.rule);
   s.crown.import(r?.crown);
   s.conscience.import(r?.conscience);
   s.marriage.import(r?.marriage);
   s.children.import(r?.children);
+  s.kin.import(r?.kin);
   s.cataclysm.import(r?.cataclysm);
   s.fey.import(r?.fey);
   s.survey.import(r?.survey);

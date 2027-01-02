@@ -60,6 +60,9 @@ export function inherit(s: PlaySession, h: SaveFile): void {
     s.labyrinths.import(p.labyrinths);
     s.households.import(p.households);
   }
+  // Whose each town is, and who rules; and a crown of the dead one's, with nobody to follow them (game/war/rule.ts).
+  if (h.campaigns) s.campaigns.import({ ...h.campaigns, crown: undefined, pending: undefined, armies: h.campaigns.armies.map(({ led: _l, second, bound: _b, ...a }) => ({ ...a, by: second ?? a.by })) });
+  if (h.rule || h.crown) s.rule.import({ month: -1, by: {}, gov: {}, ...h.rule, ...(h.crown ? { open: h.crown.realm } : {}) });
   if (h.sickness) {
     s.epidemics.import(h.sickness.epidemics);
     s.pests.import(h.sickness.pests);
@@ -82,7 +85,7 @@ function deadName(h: SaveFile): string {
 }
 
 /** The old wanderer's body, and all they carried on it (the body first, the rest inside it). */
-function deadBody(h: SaveFile): Item[] {
+export function deadBody(h: SaveFile): Item[] {
   if (!h.character) return [];
   const a = Actor.fromJSON(h.character);
   const inv = a.get(Inventory);

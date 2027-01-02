@@ -124,6 +124,7 @@ export class Marriage {
   }
   /** They are with the wanderer: of the company, or near by. */
   private together(x: Spouse): boolean {
+    if (this.s.passing) return !this.s.state.dead;
     const r = this.s.people.person(x.p.id), g = this.s.game;
     return this.s.company.following().some((c) => c.p.id === x.p.id) || (this.s.state.mode === 'local' && !!r?.present && r.z === g.z && cheb(r, g.px, g.py) <= TOGETHER);
   }

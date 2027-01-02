@@ -6,6 +6,7 @@
  */
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { worldLore } from '@worldforge/core/lore/current';
+import { rulerNow } from '@worldforge/core/lore/realm';
 import type { RealmNode, RealmsInfo } from './protocol';
 
 let forWorld: GeneratedWorld | null = null;
@@ -29,6 +30,7 @@ export function realmGraph(w: GeneratedWorld): RealmsInfo {
       nb: [...(L.neighbours.get(t)?.keys() ?? [])].filter((b) => b !== t && L.topOf[b] === b),
       rel, claims,
       coin: L.econ.get(t)?.coin ?? 'crowns', ...(u.nw || u.gov === 'tribal' ? { scarce: true } : {}),
+      ...((q) => (q ? { ruler: q } : {}))(rulerNow(lore, t)),
       ...rebelsOf(t),
     };
   });

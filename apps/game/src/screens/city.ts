@@ -105,6 +105,8 @@ export class CityScreen extends Screen {
     const lines = s.account?.length ? [...s.account] : [`${s.name}, a ${s.tier} of ${s.population.toLocaleString()}.`];
     // The wars of the land (game/war/campaigns.ts).
     lines.push(...this.play.session.campaigns.account(s.id));
+    // Who holds it, for whom, and the laws that are out of the way (game/war/rule.ts).
+    lines.push(...this.play.session.rule.account(s.id));
     // In a city of the deep: its war news (U6).
     lines.push(...this.play.session.politics.news(s.id.replace(/~halls$/, '')));
     const rec = this.play.session.law.places(this.play.now()).find((p) => p.id === s.id);

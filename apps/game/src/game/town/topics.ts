@@ -9,6 +9,7 @@
  * - **What the wanderer gets of it:** each thing told is told once by a person in a day, one to three at a time by their regard; and adds
  *   to the wanderer's own knowledge of the realm, the faith or the country, as far as the teller's goes and no farther.
  */
+import { SENTENCE } from '../../rules/realm';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { background } from '../../app/errors';
 import { Identity, Skills, moneyText } from '../../actors/components/index';
@@ -211,7 +212,12 @@ export class Topics {
       if (foes.length) out.push({ key: `war:${here.id}:${foes.join()}`, need: 14, text: `We are at war with ${listAnd(foes)}. ${vary(r.p.id, ['It was over something. It is always over something.', 'The young men went off singing. It was a short song.', 'You will see it in the price of iron, before you see it anywhere else.'])}` });
       if (here.rebels) out.push({ key: `rebels:${here.id}`, need: 30, text: `There are some who would have it otherwise: ${here.rebels.name}. You did not hear the name from me.` });
     }
+    // (Who rules, and who holds the town for them, as it is now: game/war/rule.ts.)
+    const town = this.s.justice.settlement(), now = here && this.s.rule.changed(here.id);
+    if (now) out.push({ key: `rules:${here!.id}:${now}`, need: 12, text: now });
+    if (town) this.s.rule.account(town.id).forEach((text, i) => out.push({ key: `holds:${town.id}:${text}`, need: 16 + i * 2, text }));
     for (const s of this.sections('history', r)) {
+      if (now && s.title === 'Who rules') continue;
       if (!/^(Who rules|Friends and foes|Claims|Its people|Its wealth and arms)$/.test(s.title)) continue;
       (s.paras ?? []).forEach((p, i) => out.push({ key: `realm:${here?.id}:${s.title}:${i}`, need: s.need, text: this.said(p) }));
     }
@@ -234,7 +240,7 @@ export class Topics {
   private law(r: Resident): Fact[] {
     const place = this.s.justice.settlement();
     if (!place) return [];
-    const ci = this.s.settlementSite()?.cultureIndex ?? this.s.townCulture() ?? r.p.culture, h = harshness(ci), t = CULTURES[ci]?.traditions ?? [];
+    const ci = this.s.settlementSite()?.cultureIndex ?? this.s.townCulture() ?? r.p.culture, h = harshness(ci) * SENTENCE[this.s.rule.here().justice], t = CULTURES[ci]?.traditions ?? [];
     const pays = (kind: CrimeKind, value?: number) => {
       const x = sentenceFor([{ kind, at: 0, victim: '', witnesses: 1, ...(value ? { value } : {}) }], {}, h);
       return x.hang ? 'the rope' : listAnd([x.fine ? `a fine of ${moneyText(x.fine)}` : '', x.days ? `${x.days} days in the cells` : ''].filter(Boolean));

@@ -80,6 +80,8 @@ const pairKey = (a: number, b: number) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 /** What the realms ask of the game (docs/architecture.md): the worker's realms, the clock and the log, the market about the wanderer (for their realm), and the world's seed. */
 export interface RealmsCtx {
+  /** Years are going by (game/story/heirs.ts): the harvests are not asked after one by one. */
+  passing?: boolean;
   world: Pick<SessionWorld, 'realms' | 'harvests'>;
   game: Pick<Game, 'time' | 'say'>;
   markets: Pick<Markets, 'near'>;
@@ -369,6 +371,7 @@ export class Realms {
     const today = Math.floor(this.g.time / DAY), day = this.harvestDay(r, today);
     const had = this.harvests.get(id);
     if (had && had.day === day) return had.h;
+    if (this.s.passing) return had?.h ?? 1;
     const ask = this.s.world.harvests;
     if (ask && this.info) {
       if (this.harvestsAsked !== today) {

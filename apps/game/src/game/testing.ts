@@ -61,7 +61,11 @@ export class Testing {
       },
       {
         name: 'Children', now: s.children.words() ?? 'You have none.',
-        trials: ([['carry', 'One on the way'], ['born', 'It comes'], ['child', 'A child of five, taken in'], ['older', 'Three years older'], ['ask', 'Something to ask'], ['back', 'One given up comes to find you']] as const).map(([id, label]) => ({ id: `ch:${id}`, label })),
+        trials: ([['carry', 'One on the way'], ['born', 'It comes'], ['child', 'A child of five, taken in'], ['older', 'Three years older'], ['ask', 'Something to ask'], ['back', 'One given up comes to find you'], ['sore', 'A brother or sister comes about it']] as const).map(([id, label]) => ({ id: `ch:${id}`, label })),
+      },
+      {
+        name: 'Who rules here', now: s.rule.trial('who'),
+        trials: ([['dies', 'The ruler of this country dies'], ['two', 'Two who would rule it, and a war']] as const).map(([id, label]) => ({ id: `rl:${id}`, label, why: nodes })),
       },
       {
         name: 'A settlement', now: ((h) => (h ? `${s.village.name(h)}: ${s.neighbours.of(h.id).length} households; the land would keep ${s.village.keeps(h)}.` : 'You have no homestead.'))(s.village.here() ?? s.homesteads.list[0]),
@@ -104,6 +108,7 @@ export class Testing {
     if (what === 'reign') return s.reign.trial(a);
     if (what === 'vl') return s.village.trial(a);
     if (what === 'mr') return s.marriage.trial(a);
+    if (what === 'rl') return s.rule.trial(a);
     if (what === 'ch') return s.children.trial(a);
     if (what === 'values') {
       // (Nothing is done but what people make of it; the six hours between are let go by.)

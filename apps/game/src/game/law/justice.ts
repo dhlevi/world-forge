@@ -5,6 +5,7 @@
  * people's part world/strife.ts. Part of the session (game/session.ts), which owns the state it
  * works on.
  */
+import { SENTENCE } from '../../rules/realm';
 import { usePortion } from '../../rules/tasks';
 import { coinsOf } from '../../actors/items/coin';
 import { makeItem, defOf, itemName, type Item } from '../../actors/items/item';
@@ -37,7 +38,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Partial<Pick<PlaySession, 'fey'>> & Pick<PlaySession, 'service' | 'did' | 'village' | 'soldiering' | 'battles' | 'warband' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Partial<Pick<PlaySession, 'fey'>> & Pick<PlaySession, 'rule' | 'service' | 'did' | 'village' | 'soldiering' | 'battles' | 'warband' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 /** Crimes with nobody hurt: those who do not love the law let them go by. */
 const BLOODLESS = new Set<CrimeKind>(['theft', 'burglary', 'trespass', 'smuggling']);
@@ -253,7 +254,7 @@ export class Justice {
 
   /** How harsh the law is here: by the people most of the residents about belong to. */
   harshness(): number {
-    return harshness(this.s.townCulture() ?? undefined);
+    return harshness(this.s.townCulture() ?? undefined) * SENTENCE[this.s.rule.here().justice];
   }
 
 

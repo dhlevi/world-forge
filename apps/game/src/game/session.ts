@@ -139,9 +139,11 @@ import { Aftermath } from './war/aftermath';
 import { Battles } from './war/battles';
 import type { Seen } from '../rules/values';
 import { Children } from './home/children';
+import { Kin } from './home/kin';
 import { Marriage } from './home/marriage';
 import { Conscience } from './wanderer/conscience';
 import { Crown } from './story/crown';
+import { Rule } from './war/rule';
 import { Reign } from './story/reign';
 import { Command } from './war/command';
 import { Warband } from './war/warband';
@@ -327,6 +329,8 @@ export interface SessionHost {
   village?(home: string): void;
   /** The wanderer's family (screens/family.ts). */
   family?(): void;
+  /** Handing it on (screens/heir.ts). */
+  heir?(): void;
   /** A voyage by sea under way, its window opened again (screens/voyage.ts; a game loaded at sea). */
   voyage?(): void;
   /** The prayer window (screens/prayer.ts): at a shrine or altar, its offerings and calls. */
@@ -572,6 +576,8 @@ export class PlaySession {
   /** The wanderer in a warlord's place (game/story/reign.ts), and a realm of their own after it (game/story/crown.ts). */
   readonly reign: Reign = new Reign(this);
   readonly crown: Crown = new Crown(this);
+  /** Who rules each realm, its laws, and who holds its towns (game/war/rule.ts; docs/design/kingdoms.md). */
+  readonly rule: Rule = new Rule(this);
   /** A siege from both sides of the wall: its lines, and a day's work in it (game/war/sieges.ts). */
   readonly sieges: Sieges = new Sieges(this);
   /** A battle with the wanderer in it (game/war/battles.ts). */
@@ -617,6 +623,10 @@ export class PlaySession {
   readonly marriage: Marriage = new Marriage(this);
   /** The wanderer's children (game/home/children.ts; docs/design/heirs.md). */
   readonly children: Children = new Children(this);
+  /** Their other people; and handing on what they have (game/home/kin.ts). */
+  readonly kin: Kin = new Kin(this);
+  /** Years are going by, and the wanderer is not living through them by the hour (game/story/heirs.ts). */
+  passing = false;
   /** Who is hostile to whom, and whom each goes for (game/combat/threats.ts); harm gone astray, and the people's shots (game/combat/mishaps.ts). */
   readonly threats = new Threats(this);
   readonly mishaps = new Mishaps(this);
@@ -1338,8 +1348,10 @@ export class PlaySession {
       this.command.tick();
       this.reign.tick();
       this.crown.tick();
+      this.rule.tick();
       this.marriage.tick();
       this.children.tick();
+      this.kin.tick();
       this.sieges.tick();
       this.living.tick(t);
     },
@@ -1571,7 +1583,11 @@ export class PlaySession {
 
   /** A settlement and its places of note: the worker's, or, where it is of the wanderer's own founding, by what stands there (game/home/village-plan.ts). */
   askSite(id: string, at?: { lon: number; lat: number }): ReturnType<SessionWorld['site']> {
-    return this.village.plans.has(id) ? Promise.resolve({ site: this.village.plans.site(id), gates: [] }) : this.world.site(id, at);
+    return (this.village.plans.has(id) ? Promise.resolve({ site: this.village.plans.site(id), gates: [] }) : this.world.site(id, at)).then((r) => ({ ...r, site: this.rule.lawful(r.site) }));
+  }
+  /** They are to be asked for again: what is the law in them has changed. */
+  forgetSites(): void {
+    this.siteCache.clear();
   }
 
   /** Remembers a settlement as the worker gave it (the city view's). */

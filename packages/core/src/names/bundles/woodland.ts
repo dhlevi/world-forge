@@ -51,19 +51,20 @@ export const WOODLAND: TemplateBundle = {
     demonym: ['ee', 'ic', 'an'],
     seeds: {},
   },
+  // (Invented, all of them: no name of a real person. As many as there were, so that nobody else's name changes with them.)
   given: [
     [
-      'Grey Owl', 'Black Hawk', 'Red Cloud', 'Running Elk', 'Two Rivers', 'Tall Pine', 'Swift Otter', 'Stands-in-Fire',
-      'White Bear', 'Thunder Voice', 'Lone Wolf', 'Many Horses', 'Quiet Fox', 'Iron Shell', 'Broken Bow', 'Far Walker',
-      'Sitting Bull', 'Crazy Horse', 'Tecumseh', 'Geronimo', 'Cochise', 'Pontiac', 'Osceola', 'Red Jacket', 'Little Turtle',
-      'Ten Bears', 'Gall', 'Spotted Tail', 'Rain-in-the-Face', 'Crow Dog', 'Kicking Bear', 'American Horse', 'Two Strike',
-      'Chief Joseph', 'White Antelope', 'Left Hand', 'Black Kettle', 'Roman Nose', 'Duluth', 'Brave Bear'
+      'Grey Heron', 'Ash Hawk', 'Late Frost', 'Running Elk', 'Two Rivers', 'Tall Pine', 'Swift Otter', 'Stands-in-Fire',
+      'Pale Birch', 'Thunder Voice', 'Slow Wolf', 'Many Canoes', 'Quiet Fox', 'River Stone', 'Broken Bow', 'Far Walker',
+      'Waits-for-Geese', 'First Snow', 'Long Portage', 'Bent Cedar', 'Smoke Rising', 'Deep Water', 'Left Paddle', 'Red Maple', 'Sleeping Turtle',
+      'Nine Otters', 'Flint', 'Spotted Trout', 'Rain-on-Bark', 'Talking Crow', 'Yawning Badger', 'Northern Pike', 'Two Paddles',
+      'Split Oak', 'White Alder', 'Left-at-Dawn', 'Black Walnut', 'Crooked Pine', 'Stone Pipe', 'Moth-in-the-Corn'
     ],
     [
       'Morning Star', 'Bright Water', 'White Doe', 'Singing Wind', 'Blue Heron', 'Little Dove', 'Falling Leaf', 'Moon Rising',
-      'Sweet Grass', 'Red Willow', 'Spotted Fawn', 'Snow Bird', 'Laughing Brook', 'Wild Rose', 'Dawn Light', 'Corn Tassel',
-      'Sacagawea', 'Pocahontas', 'Lozen', 'Dahteste', 'Pine Leaf', 'Buffalo Calf Road', 'Pretty Nose', 'Running Eagle',
-      'Moving Robe', 'Minnehaha', 'Golden Rod', 'Silver Willow', 'Sun Flower', 'Cloud Dancer', 'Whispering Pines', 'Star Flower',
+      'Sweet Grass', 'Red Willow', 'Spotted Fawn', 'Snow Bird', 'Laughing Brook', 'Wild Rose', 'Dawn Light', 'Corn Silk',
+      'Juniper Smoke', 'Little Minnow', 'Fern Hollow', 'Evening Loon', 'Birch Twig', 'Walks-by-the-Lake', 'Bright Ember', 'Circling Hawk',
+      'Woven Basket', 'Falling Water', 'Golden Rod', 'Silver Willow', 'Sun Flower', 'Cloud Dancer', 'Whispering Pines', 'Star Flower',
       'Winter Moon', 'Summer Rain', 'Spring Blossom', 'Autumn Sky', 'Quiet Lake', 'Dancing Feather', 'Soft Breeze', 'Gentle Rain'
     ],
   ],

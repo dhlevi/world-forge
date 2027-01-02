@@ -319,7 +319,7 @@ export class Menaces {
     if (this.won(m) || m.raid) return;
     const s = this.s, [lon, lat] = s.travel.party(), list = this.villages(m);
     // Where the wanderer is, if it is one of them: they are there to see it.
-    const here = s.state.mode === 'local' && s.game.z === null ? list.find((v) => kmBetween(lon, lat, v.lon, v.lat) <= 0.7) : undefined, v = here ?? list.find((x) => x.id === m.want) ?? list[0];
+    const here = !s.passing && s.state.mode === 'local' && s.game.z === null ? list.find((v) => kmBetween(lon, lat, v.lon, v.lat) <= 0.7) : undefined, v = here ?? list.find((x) => x.id === m.want) ?? list[0];
     m.want = undefined;
     if (!v) return;
     if (here && this.come(m, here)) return;

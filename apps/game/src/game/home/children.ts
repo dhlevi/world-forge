@@ -65,6 +65,8 @@ export interface ChildrenSave {
   draught?: { k: 'quicken' | 'barren'; str: number; until: number };
   asked?: number;
   last?: number;
+  /** Whom the wanderer has said is to follow them (game/home/kin.ts). */
+  heir?: string;
 }
 
 export class Children {
@@ -154,7 +156,7 @@ export class Children {
     const names = listAnd(out.map((c) => c.given)), one = out[0], she = one.female ? 'She' : 'He';
     const spare = x && !x.apart && !s.company.has(x.p.id);
     for (const c of out) c.care = { how: spare ? 'spouse' : 'self', since: this.now };
-    if (q.by === 'you') s.advance(9 * 3600);
+    if (q.by === 'you' && !s.passing) s.advance(9 * 3600);
     s.game.say(q.by === 'you' ? `It is a long night, and then it is over, and there ${out.length > 1 ? 'are two more people' : 'is another person'} in the room. ${out.length > 1 ? `They are ${names}.` : `${she} is ${names}, and is furious.`}`
       : near ? `You are told to boil water. You boil a great deal of it. Nobody uses it. ${out.length > 1 ? `There are two of them: ${names}.` : `${she} is ${names}, and has somebody's nose.`}` : `A letter finds you. It has been folded very small. You have ${out.length > 1 ? 'two children' : `a ${one.female ? 'daughter' : 'son'}`}. ${out.length > 1 ? 'They are' : `${she} is`} ${names}, unless you would like something else.`);
     s.player!.get(Mood)?.add({ id: 'born', text: `${names}, born`, value: 10, until: this.now + 14 * DAY });
@@ -262,6 +264,15 @@ export class Children {
     }
     if (young.length) this.s.game.say(how === 'left' ? `${listAnd(young.map((c) => c.given))} ${young.length > 1 ? 'have' : 'has'} gone with ${name}. There is a drawing left on the table, face down.` : `${young[0].care.name === 'the neighbours' ? 'The neighbours have' : `${cap(young[0].care.name!)} has`} taken ${listAnd(young.map((c) => c.given))} in, until you can see to it.`);
   }
+  /** The wanderer is dead: somebody has them (game/story/heirs.ts). */
+  orphaned(): void {
+    const x = this.s.marriage.spouse;
+    this.d.carry = undefined;
+    for (const c of this.list) if (/^(self|nurse)$/.test(c.care.how) && this.age(c) < C.GROWN) {
+      const k = this.kin(c);
+      this.minds(c, x && !x.apart ? 'spouse' : 'kin', x && !x.apart ? undefined : k && !k.why ? k.name : 'the neighbours');
+    }
+  }
   /** And are back, with the one who took them. */
   returned(name: string): void {
     for (const c of this.list) if (c.care.how === 'away' && c.care.name === name) this.minds(c, 'spouse');
@@ -272,6 +283,8 @@ export class Children {
   /** Whether the wanderer is where they are. */
   private with(c: Child): boolean {
     const s = this.s, g = s.game, h = this.house(), at = h && s.homesteads.list.find((q) => q.id === h.home);
+    // (Retired, and at home with them: game/story/heirs.ts.)
+    if (s.passing) return !s.state.dead && /^(spouse|self|nurse)$/.test(c.care.how);
     if (s.state.mode !== 'local' || /^(kin|given|away|trade|grown)$/.test(c.care.how)) return false;
     return (!!at && (c.care.how !== 'spouse' || !!s.marriage.spouse?.stead) && cheb(at, g.px, g.py) <= HERE) || (c.care.how === 'spouse' && s.marriage.near());
   }
@@ -321,7 +334,7 @@ export class Children {
     }
     if (age >= C.GROWN) return this.grows(c);
     if (c.care.how !== 'away') this.steps(c, age, day, r);
-    if (near && last && !c.ask && age >= 3 && r() < C.ASKS_DAY) this.asks(c, age, r);
+    if (near && last && !s.passing && !c.ask && age >= 3 && r() < C.ASKS_DAY) this.asks(c, age, r);
     this.writes(c, age, day, gone, r);
   }
   /** What is to be settled at this age; and, left long enough, what whoever minds them settles. */
@@ -387,12 +400,15 @@ export class Children {
 
   // ---- Where they are, on the map ----------------------------------------------------------------------------------------------
 
+  looks(c: Child): PlacedPerson['look'] {
+    return lookFor(this.s.o.settings.seed, c.culture, { female: c.female, age: this.age(c) }, 'plain', this.rnd(`look#${c.id}`));
+  }
   /** One of them, as a person of the map. */
   private person(c: Child): PlacedPerson {
     const age = this.age(c), h = this.house(), name = `${c.given} ${c.family}`.trim(), x = this.s.marriage.spouse, kind = c.female ? 'daughter' : 'son';
     return {
       id: c.id, name, given: c.given, female: c.female, age, culture: c.culture, people: CULTURES[c.culture]?.people ?? 'the folk', trade: age < 13 ? 'child' : 'helps at home', role: kind, traits: [], means: x?.p.means ?? 'middling', household: 'your household', homeId: h?.home ?? 'home', homeKind: 'home', homeName: h?.name, ties: [], template: age < 13 ? 'child' : 'craft',
-      day: this.today, plan: [], home: { x: 0, y: 0, z: null }, at: null, facing: 's', look: lookFor(this.s.o.settings.seed, c.culture, { female: c.female, age }, 'plain', this.rnd(`look#${c.id}`)),
+      day: this.today, plan: [], home: { x: 0, y: 0, z: null }, at: null, facing: 's', look: this.looks(c),
     } as PlacedPerson;
   }
   people(): PlacedPerson[] {
@@ -475,10 +491,14 @@ export class Children {
         acts.push(act('hour', `An afternoon with ${c.given} (three hours)`, c.hour === this.today ? 'You have had one today.' : this.hour() > 19 || this.hour() < 7 ? 'They are in bed.' : null));
         if (age >= C.TEACH.from) for (const k of this.can()) acts.push(act(`teach:${k}`, `Teach ${c.given} something of ${SKILL.get(k)!.name.toLowerCase()} (${C.TEACH.hours} hours)`, c.taught === this.today ? 'That is enough for one day.' : this.hour() > 18 || this.hour() < 7 ? 'They are in bed, or ought to be.' : (c.learn[k] ?? 0) >= C.LEARN_MOST ? 'They have all that you can show them at home.' : null));
       }
+      if (this.list.length > 1 && this.d.heir !== c.id) acts.push(act('heir', `Say that ${c.given} is to follow you`));
       if (!c.named && age < 2) acts.push({ ...act('name', 'Call them that'), ask: `Something other than ${c.given}` });
       if (age < C.MINDED && how !== 'away') acts.push(...this.cares(c));
       out.push({ title: `${c.given}, ${this.ageWord(c)}${c.adopted ? '' : c.other && !s.marriage.is(c.other.id) ? ` (${c.other.name}'s)` : ''}`, lines, acts });
     }
+    const on = s.kin.handing();
+    if (on) out.push(on);
+    out.push(...s.kin.sections());
     if (h) out.push({ title: 'Staying at home', lines: [`You could stay at ${h.name} for a while, and do what there is to do. The world will go on without you. It will say so if anything wants settling.`], acts: ([['month', 'Stay a month', 30], ['season', 'Stay until the season turns', 91]] as const).map(([id, label]) => ({ id: `ch:stay|${id}`, label, why: this.whyNotStay() })) });
     if (!out.length) out.push({ title: 'The family', lines: ['There is nobody yet but you. (Marry; or ask at a temple after those who have nobody.)'], acts: [] });
     return out;
@@ -497,6 +517,8 @@ export class Children {
     if (o.why) return o.why;
     const [who, rest] = id.slice(3).split('|'), [what, a] = rest.split(':'), c = this.list.find((q) => q.id === who), s = this.s;
     if (who === 'wish') return this.wishes(what as C.Wish);
+    if (who === 'kin') return s.kin.act(rest);
+    if (who === 'retire') return (s.host.heir?.(), '');
     if (who === 'stay') return this.stays(what === 'month' ? 30 : 91);
     if (!c) return '';
     switch (what) {
@@ -523,6 +545,9 @@ export class Children {
         s.player?.changed();
         return C.fill(w.said, c.given);
       }
+      case 'heir':
+        this.d.heir = c.id;
+        return `You say it at supper. ${c.given} ${this.age(c) < 6 ? 'asks if it means more cake.' : 'looks at the plate. The others look at ' + c.given + '.'}`;
       case 'hour': {
         c.hour = this.today;
         c.bond = Math.min(100, c.bond + C.BOND.hour * (1 - c.bond / 140));
@@ -665,6 +690,11 @@ export class Children {
       q.born = Math.min(q.born, this.now - 16 * YEAR);
       q.lot!.back = 'here';
       return `${q.given} has come to find you. (The family's window.)`;
+    }
+    if (what === 'sore') {
+      const q = s.kin.d?.siblings.find((y) => !y.how);
+      if (q) q.at = this.now;
+      return q ? 'They come, the next day that you are in a town.' : 'You have none who have not.';
     }
     if (!c) return 'You have no child at home.';
     if (what === 'older') {

@@ -232,7 +232,7 @@ const taken = async () => {
   ok(!e.some((x) => x.id === 'service') && K.known().length === 1, 'in the journal it is a realm, and no service');
   // Taxes, and a feast.
   at(s, 'c1');
-  K.act('crown:tax:hard');
+  K.act('crown:law:tax:hard');
   const c0 = K.d!.coin, v0 = K.d!.temper.c1;
   K.d!.week = s.game.time - 7 * DAY;
   K.tick();
@@ -259,9 +259,9 @@ const taken = async () => {
   s.campaigns.run();
   ok(!s.command.army() && !!K.d && s.soldiering.sworn() && s.warband.near(), 'the army goes home, and one\'s own do not');
   clean(s);
-  ok(K.sections()[1].acts.some((x) => x.id.startsWith('crown:war:')) , 'and there may be another war');
+  ok(K.sections().at(-1)!.acts.some((x) => x.id.startsWith('crown:war:')) , 'and there may be another war');
   // The town rises, and it is over.
-  K.act('crown:tax:hard');
+  K.act('crown:law:tax:hard');
   K.d!.temper.c1 = 100;
   for (let i = 0; i < 60 && K.d; i++) {
     s.game.time += 7 * DAY;

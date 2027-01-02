@@ -13,6 +13,7 @@
  * - **Settlers** (game/home/neighbours.ts): near settled lands of their own accord; elsewhere by a notice put up
  *   in a town.
  */
+import { ASKED } from '../../rules/realm';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { background } from '../../app/errors';
 import { Inventory } from '../../actors/items/inventory';
@@ -90,15 +91,19 @@ export class HomeWorld {
     return l?.realm && l.town && l.town.km <= TAX_KM ? { id: l.town.id, name: l.town.name } : null;
   }
 
-  /** What the realm asks for a homestead now (copper). */
+  /** Whose the land is now: that of the nearest town. */
+  private realmOf(h: Homestead): number {
+    return this.s.markets.nearestTown(...this.s.homesteads.lonLat(h))?.realm ?? -1;
+  }
+  /** What the realm asks for a homestead now (copper), by its laws. */
   assess(h: Homestead): number {
     const s = this.s;
-    return taxOf({
+    return Math.round(ASKED[s.rule.laws(this.realmOf(h)).tax] * taxOf({
       buildings: s.homesteads.plans.filter((p) => p.home === h.id && p.done).length,
       beasts: s.stock.list.filter((b) => b.home === h.id && !STOCK[b.kind].carried).length,
       plots: s.farms.plotsNear(h.x, h.y, HOME_R),
       works: s.homeWorks.of(h.id).length,
-    });
+    }));
   }
 
   // ---- As time passes -----------------------------------------------------------------------------
@@ -272,7 +277,7 @@ export class HomeWorld {
 
   private call(h: Homestead, st: HomeState, now: number): void {
     const s = this.s, ev = s.events, hour = (now % DAY) / 3600;
-    if (ev.pressing() || s.state.dead || [...s.people.all()].some((r) => r.fight?.foe === 'player')) return;
+    if (s.passing || ev.pressing() || s.state.dead || [...s.people.all()].some((r) => r.fight?.foe === 'player')) return;
     const day = hour >= 8 && hour < 18.5, send = (k: EventKind) => void ev.sendFor(k, 'wilds');
     const t = st.tax;
     if (day && t?.menAt !== undefined && now >= t.menAt) {

@@ -136,6 +136,8 @@ export interface RealmNode {
   coin: string;
   /** Its ruling people (an index into CULTURES), for its captains' names. */
   culture?: number;
+  /** Who rules it as the game begins (none: a council of its members): styled, the title for a man and a woman, the years they were born and came to it, and whether such are chosen. */
+  ruler?: { styled: string; titles: [string, string]; given: string; family: string; female: boolean; born: number; from: number; how: string; elected: boolean };
   /** It has lost its last town, and is no more (game/war/campaigns.ts). */
   gone?: boolean;
   /** Coin is scarce there (the New World, the tribes): its markets barter. */
