@@ -37,6 +37,7 @@ import { DiceScreen } from './dice';
 import { ArenaScreen } from './arena';
 import { HireScreen } from './party';
 import { hiresAt } from '../rules/party';
+import { ADOPT } from '../rules/children';
 import { HALLS } from '../game/law/factions';
 import { BENCH_HOURS } from '../game/crafting';
 import { BENCHES } from '../rules/crafting';
@@ -219,6 +220,9 @@ export class PlaceScene {
         out.push({ id: 'instruct', label: `Ask the priest to instruct you in ${ins.faith} (an hour)`, disabled: (shut ?? ins.why) ?? undefined });
         if (ins.ready) out.push({ id: 'convert', label: `Be received into ${ins.faith}, and turn from your own faith`, disabled: shut ?? undefined });
       }
+      // Those the temple looks after, who have nobody (game/home/children.ts).
+      const kids = this.play.session.children;
+      for (const w of kids.waiting(this.h.site.id, this.h.site.cultureIndex ?? 0)) out.push({ id: `adopt:${w.key}`, label: `Take in ${w.given}, ${w.years === 1 ? 'a year' : `${w.years} years`} old, who ${w.about} (${moneyText(ADOPT.gift)})`, disabled: kids.whyNotAdopt() ?? undefined });
       // A blessing against a curse that a blessing lifts (game/magic/cursing.ts).
       if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})`, disabled: (this.play.session.devotion.clergyRefuse() ?? shut) ?? undefined });
     } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {
@@ -370,6 +374,7 @@ export class PlaceScene {
       else this.play.showCrafting();
       return;
     }
+    if (id.startsWith('adopt:')) return say(this.play.session.children.adopt(this.h.site.id, this.h.site.cultureIndex ?? 0, id.slice(6)));
     if (id.startsWith('mapgift:')) return say(this.play.session.survey.give(p, id.slice(8)));
     if (id === 'guildgift') {
       const t = this.play.session.factions.gift(p);

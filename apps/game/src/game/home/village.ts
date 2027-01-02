@@ -32,6 +32,7 @@ import { comeUpon } from '../war/comers';
 import type { Act, Section } from '../war/warband';
 import type { HomeState } from './home-world';
 import type { Homestead } from './homestead';
+import { VillagePlans, type Lie } from './village-plan';
 
 /** What is cleared out of the way of a street. */
 const CLEARED = /^(none|tree_|tall_grass|flowers|stones|stump|bush|scrub|ferns|fire_out|twigs|pebbles|mushrooms|boulder|dead_bush|road)/;
@@ -90,10 +91,16 @@ export interface VillageState {
   /** What has been agreed with the town it outdoes, or not. */
   trade?: { how: 'pact' | 'push'; until: number };
   talked?: number;
+  /** The land about, as it was last seen (game/home/village-plan.ts). */
+  lie?: Lie;
 }
 
 export class Village {
-  constructor(private readonly s: PlaySession) {}
+  /** The plan of it, for the view that other towns have. */
+  readonly plans: VillagePlans;
+  constructor(private readonly s: PlaySession) {
+    this.plans = new VillagePlans(s);
+  }
 
   private get g() {
     return this.s.game;
@@ -549,6 +556,7 @@ export class Village {
       if (!v) continue;
       this.onMap(h, v);
       if (!this.shown(h)) continue;
+      this.plans.looks(h);
       if (chebXY(h.x, h.y, g.px, g.py) <= 90) v.seen = this.now;
       for (const seed of [...v.waiting]) {
         const n = s.neighbours.settle(h, s.neighbours.propose(seed, s.neighbours.of(h.id)[0]?.site.walls ?? 'log').site, st.land?.culture ?? 0, V.reach(this.n(h)));
@@ -604,9 +612,11 @@ export class Village {
   /** A village is a settlement like any: its law, and its name on the map (game/game.ts, `sites`). */
   private onMap(h: Homestead, v: VillageState): void {
     const g = this.g, id = this.marketId(h), had = g.sites.find((x) => x.id === id), land = this.s.homeWorld.state(h).land;
-    if (had) had.name = this.name(h);
-    if (!v.village || had) return;
-    g.sites.push({ id, name: this.name(h), tier: 'village', x: (h.x + 0.5) * TILE_M, y: -(h.y + 0.5) * TILE_M, radiusM: V.reach(this.n(h)) * TILE_M, ...(land?.realm ? { realm: land.realm } : {}), ...(land?.region ? { region: land.region } : {}) });
+    if (!v.village) return;
+    // (What is to be had in it, on foot as in the view of it.)
+    if (this.shown(h)) this.s.rememberSite(this.plans.site(id)!);
+    if (had) return void Object.assign(had, { name: this.name(h), tier: v.town ? 'town' : 'village' });
+    g.sites.push({ id, mine: true, name: this.name(h), tier: v.town ? 'town' : 'village', x: (h.x + 0.5) * TILE_M, y: -(h.y + 0.5) * TILE_M, radiusM: V.reach(this.n(h)) * TILE_M, ...(land?.realm ? { realm: land.realm } : {}), ...(land?.region ? { region: land.region } : {}) });
   }
   /** Those who keep a thing of the place's: their trade, and their day at it. And the priest. */
   keepers(home: string, people: PlacedPerson[], site: string): void {
@@ -692,7 +702,7 @@ export class Village {
         `${n} household${n === 1 ? '' : 's'}${v.waiting.length ? `, and ${v.waiting.length} on the way` : ''}. The land could keep ${this.keeps(h)}. ${this.held(h)}`, V.landWords(g), V.likeWord(v.likes),
         ...(v.led ? [`${v.led.name} speaks for the place.`] : []), ...(v.realm ? [{ sworn: `It is sworn to ${realm}, which has a third of the dues.`, free: `It pays ${realm} to be let alone: ${moneyText(V.CLAIM.free(n))} a year, out of the box.`, refused: `${cap(realm)} has been refused, and will send somebody.`, own: 'It belongs to nobody but those who live in it.' }[v.realm.how]] : []),
       ],
-      acts: [],
+      acts: hamlet ? [act('plan', `Look over the plan of ${this.name(h)}`, this.s.state.mode === 'local' && this.g.z !== null ? 'Not from in here.' : null)] : [],
     });
     for (const m of v.matters) out.push(m.kind === 'rival' ? {
       title: `The merchants of ${m.town!.name}`, lines: [`They say that you sell for less than it costs them to get up in the morning, and that it cannot go on. They will wait ${days(m.by)} days for an answer.`],
@@ -756,6 +766,7 @@ export class Village {
         this.onMap(h, v);
         return `${name}. They try it, several times, in different voices. By evening somebody has painted it on a board, and spelled it nearly right.`;
       }
+      case 'plan': return '';
       case 'street':
         this.street(h, x, y, a as V.Street['dir']);
         this.tick();

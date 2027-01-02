@@ -72,4 +72,16 @@ emptied. Belonging to nobody, no realm's war comes to it. Great foes and world-e
 
 It is in the travel map's list of places. F8: a town at once; merchants come about prices.
 
-Not built: the in-town view that other towns have; joining a caravan from it; walls of stone; the wanderer's deeds moving how the place likes them; a realm of one's own claiming it; soldiers of its own.
+## The plan of it, as built (1 January 2027)
+
+The view that other towns have (`screens/city.ts`), for a place no seed made. `game/home/village-plan.ts` takes it from what stands there, each time it is asked
+for: streets, houses, byres, fields, works, the homestead, the wall. `game/draw/village-plan.ts` draws it. Nothing of it is saved but the land about (open, trees,
+water, rock: a letter to each six metres), kept as it is seen from the ground. What has not been seen is left blank.
+
+- Each work is a place of its kind, so what a market, inn, alehouse, temple, smithy, bakehouse, weaver, healer and hall offer elsewhere is to be had here, in the view
+  and on foot. There is a notice board at the hall, or else the market or the alehouse. Every household is listed, and can be called on.
+- From the village's window ("Look over the plan"), from a hamlet up; for a town, with V, and on coming to it by the travel map.
+- `session.askSite` is the one way to ask after a settlement: the worker's, or one's own.
+- As a town it has a town's law about it, but the wanderer may build and camp there (`LocalSite.mine`).
+
+Not built: a coat of arms; quarters; joining a caravan from it; walls of stone; the wanderer's deeds moving how the place likes them; a realm of one's own claiming it; soldiers of its own.

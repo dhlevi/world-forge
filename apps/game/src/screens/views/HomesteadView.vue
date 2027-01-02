@@ -32,6 +32,8 @@ function giveUp(key: string, what: Parameters<HomesteadScreen['giveUp']>[0]): vo
         <button @click="screen.village()">How it is with the place, and what is to be decided...</button>
         <p v-for="(l, i) in standing.neighbours" :key="`n${i}`" class="small">{{ l }}.</p>
       </template>
+      <h3>The family</h3>
+      <button @click="screen.family()">Who there is, who minds them, and staying at home for a while...</button>
       <h3>Your buildings</h3>
       <p v-if="!built.length" class="dim">Nothing is built or planned here yet.</p>
       <ul>

@@ -406,6 +406,8 @@ export interface WorldSummary {
 
 /** A settlement near the local map, in local metres (x east, y north). */
 export interface LocalSite {
+  /** Grown up about a homestead of the wanderer's (game/home/village.ts): they may build, and camp, in it. */
+  mine?: true;
   id: string;
   name: string;
   tier: string;

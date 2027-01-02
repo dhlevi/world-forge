@@ -60,6 +60,10 @@ export class Testing {
         trials: [{ id: 'mr:love', label: 'Somebody near is taken with you' }, { id: 'mr:wed', label: 'Married, to somebody near', why: s.marriage.spouse ? 'You are married.' : null }, ...([['away', 'Forty days away from them'], ['other', 'They have found somebody else'], ['leave', 'They have had enough']] as const).map(([id, label]) => ({ id: `mr:${id}`, label, why: s.marriage.spouse ? null : 'You are not married.' }))],
       },
       {
+        name: 'Children', now: s.children.words() ?? 'You have none.',
+        trials: ([['carry', 'One on the way'], ['born', 'It comes'], ['child', 'A child of five, taken in'], ['older', 'Three years older'], ['ask', 'Something to ask'], ['back', 'One given up comes to find you']] as const).map(([id, label]) => ({ id: `ch:${id}`, label })),
+      },
+      {
         name: 'A settlement', now: ((h) => (h ? `${s.village.name(h)}: ${s.neighbours.of(h.id).length} households; the land would keep ${s.village.keeps(h)}.` : 'You have no homestead.'))(s.village.here() ?? s.homesteads.list[0]),
         trials: ([['grow', 'Three more households'], ['build', 'What is being built is done'], ['town', 'A town, at once'], ['box', 'Eight hundred in the box'], ['rival', 'Merchants come about prices'], ['wall', 'They talk of a wall'], ['temple', 'A priest asks for ground'], ['claim', 'The realm asks whose it is'], ['men', 'The realm\'s men, for one who refused']] as const).map(([id, label]) => ({ id: `vl:${id}`, label, why: s.homesteads.list.length ? null : 'You have no homestead.' })),
       },
@@ -100,6 +104,7 @@ export class Testing {
     if (what === 'reign') return s.reign.trial(a);
     if (what === 'vl') return s.village.trial(a);
     if (what === 'mr') return s.marriage.trial(a);
+    if (what === 'ch') return s.children.trial(a);
     if (what === 'values') {
       // (Nothing is done but what people make of it; the six hours between are let go by.)
       s.game.time += 6 * 3600 + 1;

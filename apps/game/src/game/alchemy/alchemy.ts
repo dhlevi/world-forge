@@ -33,7 +33,7 @@ import { ingredientOfItem } from '../../rules/magic';
 export const RARE_MINERALS = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber']);
 /** The remedies made every day, and the rarer potions made now and then (Stage A4b). */
 export const COMMON_REMEDIES = ['mend', 'staunch', 'ease', 'fever'];
-export const RARER_REMEDIES = ['chest', 'gut', 'cleanse', 'antidote', 'warm', 'sleep', 'wake', 'calm', 'courage', 'wits', 'nightsight', 'strength', 'ward', 'visions'];
+export const RARER_REMEDIES = ['chest', 'gut', 'cleanse', 'antidote', 'warm', 'sleep', 'wake', 'calm', 'courage', 'wits', 'nightsight', 'strength', 'ward', 'visions', 'quicken', 'barren'];
 
 /** How often each plant is come on, by how it is found in the region. */
 const FOUND_W: Record<LocalPlant['found'], number> = { everywhere: 6, common: 4, 'in places': 1.5, rare: 0.4 };
@@ -287,6 +287,9 @@ export class Alchemist extends FieldWork {
       case 'strength':
         if (P) P.d.physBurst.value = Math.min(P.d.physBurst.max, P.d.physBurst.value + str * 8);
         return 'strength comes into your limbs.';
+      case 'quicken':
+      case 'barren':
+        return this.s.children.drinks(id, str);
       case 'visions':
         moodlet('visions', 'Seeing strange things', 0, 1);
         return 'the edges of things shimmer; you glimpse shapes that are not there.';

@@ -201,6 +201,8 @@ const open = (() => {
   a.need(Inventory).stow(book);
   s.magic.fill(book);
   ok(book.script !== undefined, `a found book is written in a people's script (${book.script})`);
+  // (Another tongue that they can read: the book's may have been the only one.)
+  a.need(Skills).d.languages['99'] = { name: 'Another', speak: 80, read: 80 };
   a.need(Skills).d.languages[String(book.script)] = { name: 'Its tongue', speak: 0, read: 0 };
   const sp = book.spells!.find((x) => s.teaching.unknownParts(x).length) ?? book.spells![0];
   a.remove(Magic);

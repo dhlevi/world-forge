@@ -44,6 +44,7 @@ import { FightScreen } from './fight';
 import { ShootScreen } from './shoot';
 import { VoyageScreen } from './voyage';
 import { BattleScreen } from './battle';
+import { FamilyScreen } from './family';
 import { VillageScreen } from './village';
 import { WarbandScreen } from './warband';
 import { MercyScreen } from './mercy';
@@ -76,7 +77,7 @@ export class PlayScreen extends Screen {
     const w = app.worker;
     this.session = new PlaySession(
       { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, flora: w.flora, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, seaRoute: w.seaRoute, riverLanes: w.riverLanes, faith: w.faith, faithOfLand: w.faithOfLand, hazards: w.hazards, realms: w.realms, trade: w.trade, harvests: w.harvests, request: w.request, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, requestLore: w.requestLore, starts: () => app.state.starts },
-      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), raised: (story) => { if (this.active) this.manager?.push(new FateScreen(story)); }, mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), battle: () => this.manager?.push(new BattleScreen(this)), warband: () => this.manager?.push(new WarbandScreen(this)), village: (id) => { const h = this.session.homesteads.list.find((x) => x.id === id); if (h) this.manager?.push(new VillageScreen(this, h)); }, prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why), court: () => this.showCourt(), homestead: (x, y, what) => { if (this.active) this.manager?.push(new HomesteadScreen(this, x, y, what)); } },
+      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), raised: (story) => { if (this.active) this.manager?.push(new FateScreen(story)); }, mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), battle: () => this.manager?.push(new BattleScreen(this)), warband: () => this.manager?.push(new WarbandScreen(this)), family: () => this.manager?.push(new FamilyScreen(this)), village: (id) => { const h = this.session.homesteads.list.find((x) => x.id === id); if (h) this.manager?.push(new VillageScreen(this, h)); }, prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why), court: () => this.showCourt(), homestead: (x, y, what) => { if (this.active) this.manager?.push(new HomesteadScreen(this, x, y, what)); } },
       o,
     );
   }
@@ -305,7 +306,7 @@ export class PlayScreen extends Screen {
       const p = this.session.party();
       return { lon: p[0], lat: p[1] };
     })();
-    const r = await this.app.worker.site(siteId, where);
+    const r = await this.session.askSite(siteId, where);
     if (!r.site || !r.site.places.length) {
       this.say('There is nothing here to see from afar; walk in instead.');
       return;
@@ -470,7 +471,7 @@ export class PlayScreen extends Screen {
 
   showSheet(): void {
     const [lon, lat] = this.session.travel.party();
-    if (this.player) this.manager?.push(new SheetScreen(this.player, this.session.conscience, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat }), () => [this.session.attraction.wandererWords(), this.session.marriage.words(), this.session.village.title()].filter(Boolean).join(' ') || null, () => this.session.reputation.lines(), () => this.session.reputation.personas(), () => this.session.factions.lines().members));
+    if (this.player) this.manager?.push(new SheetScreen(this.player, this.session.conscience, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat }), () => [this.session.attraction.wandererWords(), this.session.marriage.words(), this.session.children.words(), this.session.village.title()].filter(Boolean).join(' ') || null, () => this.session.reputation.lines(), () => this.session.reputation.personas(), () => this.session.factions.lines().members));
   }
 
   showKeys(): void {

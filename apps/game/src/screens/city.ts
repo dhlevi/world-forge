@@ -21,6 +21,7 @@ import { lengthOf, WalkGrid, type WalkField } from '../game/travel/streets';
 import { PlaceScene, type SceneHost } from './place-scene';
 import { SceneScreen } from './scene';
 import { JournalScreen } from './journal';
+import { villageImage } from '../game/draw/village-plan';
 
 /** Walking pace in a town (m/s), and how much longer the streets make a straight line. */
 const PACE = 1.25, WINDING = 1.3;
@@ -183,9 +184,9 @@ export class CityScreen extends Screen {
     const far = Math.max(0, ...s.places.map((p) => this.metres(s.lon, s.lat, p.lon, p.lat)));
     const radius = Math.min(s.radiusM * 1.02, Math.max(300, s.coreM * 1.5 + 250, far + 300));
     const mpp = Math.max(0.8, Math.min(2.5, (radius * 2) / 2600));
+    const own = this.play.session.village.plans.plan(s.id);
     background(
-      this.play.app.worker
-        .plan(s.id, { mpp, radius, illustrated: true, lon: s.lon, lat: s.lat })
+      (own ? Promise.resolve().then(() => villageImage(s.id, own, s.lon, s.lat)) : this.play.app.worker.plan(s.id, { mpp, radius, illustrated: true, lon: s.lon, lat: s.lat }))
         .then((img) => {
           this.image.value = img;
         })

@@ -15,6 +15,7 @@ import { check, DC } from '../../actors/checks';
 import { Identity, Mood, moneyText } from '../../actors/components';
 import { Inventory } from '../../actors/items/inventory';
 import { BUILDINGS } from '../../rules/homestead';
+import { EVENING } from '../../rules/children';
 import * as M from '../../rules/marriage';
 import { feeling, LINE, valuesOf, type Seen, type Values } from '../../rules/values';
 import { cheb, DAY, kmBetween } from '../../util';
@@ -107,6 +108,20 @@ export class Marriage {
   is(id: string): boolean {
     return this.spouse?.p.id === id;
   }
+  near(): boolean {
+    return !!this.spouse && !this.spouse.apart && this.together(this.spouse);
+  }
+  ageOf(x: Spouse): number {
+    return x.p.age + Math.floor((this.now - x.since) / (365 * DAY));
+  }
+  /** A child born to them, or given up (game/home/children.ts). */
+  child(near: boolean, weigh = 0): void {
+    const x = this.spouse;
+    if (!x) return;
+    if (weigh) this.weighs(x, 'deeds', weigh);
+    else if (near) this.eases(x, -12);
+    else this.weighs(x, 'away', 8);
+  }
   /** They are with the wanderer: of the company, or near by. */
   private together(x: Spouse): boolean {
     const r = this.s.people.person(x.p.id), g = this.s.game;
@@ -118,7 +133,7 @@ export class Marriage {
   /** Whether one could be courted at all. */
   free(r: Resident): boolean {
     const p = r.p, me = this.s.player?.get(Identity)?.ageAt(this.now) ?? 0;
-    if (!this.s.attraction.on || me < 18 || p.age < 18 || p.wed || this.is(p.id) || p.template === 'bandit' || p.homeId.startsWith('war:') || VOWED.test(p.trade) || /^(parent|sibling|feud)$/.test(p.tie ?? '') || this.s.fey.isFey(p.id)) return false;
+    if (!this.s.attraction.on || me < 18 || p.age < 18 || p.wed || this.is(p.id) || this.s.children.has(p.id) || p.template === 'bandit' || p.homeId.startsWith('war:') || VOWED.test(p.trade) || /^(parent|sibling|feud)$/.test(p.tie ?? '') || this.s.fey.isFey(p.id)) return false;
     return this.s.attraction.couldBe(r);
   }
   private suit(r: Resident): Suit {
@@ -187,6 +202,8 @@ export class Marriage {
   private whyNotCome(r: Resident): string | null {
     const p = r.p, v = this.values(p), stays = p.shop || p.template === 'guard' || p.traits.some((t) => /Craven|Content|Slothful/.test(t));
     if (this.s.company.list.length >= this.s.company.most().most) return 'You have as many with you as you can lead.';
+    const kept = this.s.children.staysHome(p.id);
+    if (kept) return kept;
     if (p.age > 65) return 'They are too old for the road, and say so.';
     return this.spouse!.strain >= 50 ? 'They would sooner not, just now.' : stays && v.glory < 20 && this.regard(p.id) < 70 ? 'They have a life here, and like it. (They may, if they come to think more of you.)' : null;
   }
@@ -280,6 +297,7 @@ export class Marriage {
       case 'eve':
         x.eve = day;
         this.eases(x, M.MENDS.evening);
+        s.children.night(EVENING, () => s.game.dice.random());
         this.spend(3);
         return note('You sit in. There is a fire, and something to mend. One of you tells the other about the day, and the other one listens, and then you change over.');
       case 'gift': return note(this.gives(r, n, (k) => this.eases(x, M.MENDS.gift * (0.5 + k)), () => void (x.gave = this.now)));
@@ -329,6 +347,7 @@ export class Marriage {
         const c = check(s.player!, 'persuasion', { difficulty: DC.easy + Math.round(x.strain / 2), now: this.now });
         if (!c.ok) return { text: 'No. Ask me another day. I do not promise anything about the other day.' };
         x.apart = undefined;
+        s.children.returned(p.name);
         x.strain = Math.min(x.strain, 40);
         x.seen = this.now;
         s.player?.get(Mood)?.add({ id: 'wed', text: `${p.given} came back`, value: 7, until: this.now + 5 * DAY });
@@ -350,7 +369,7 @@ export class Marriage {
   // ---- Where they live ----------------------------------------------------------------------------------------------
 
   /** The house at a homestead that two could live in: built, with a bed in it. */
-  private house(home: string): { plan: BuildPlan; bed: [number, number] } | null {
+  house(home: string): { plan: BuildPlan; bed: [number, number] } | null {
     for (const plan of this.s.homesteads.plans) {
       const k = BUILDINGS[plan.kind];
       if (plan.home !== home || !plan.done || !k) continue;
@@ -385,21 +404,33 @@ export class Marriage {
     p.at = (p.plan.find((q) => hour >= q.from && hour < q.to) ?? p.plan[0]).at;
     return [p];
   }
-  /** Their day at the homestead: up with the light, at the work about the place, in of an evening. */
-  private daily(x: Spouse, plan: BuildPlan, bed: [number, number], day: number): PlacedPerson {
-    const k = BUILDINGS[plan.kind], r = this.rnd(`day#${day}`), g = this.s.game, spot = (a: number, b: number): Spot => ({ x: a, y: b, z: null }), inside: [number, number][] = [], yard: [number, number][] = [];
+  /** A day about a house at a homestead: up with the light, at work about the place (or under it, if they are small), in of an evening. */
+  private about(plan: BuildPlan, bed: [number, number], r: () => number, age: number): { plan: PlanStop[]; home: Spot } {
+    const k = BUILDINGS[plan.kind], g = this.s.game, spot = (a: number, b: number): Spot => ({ x: a, y: b, z: null }), inside: [number, number][] = [], yard: [number, number][] = [];
     for (let y = plan.y0 - 5; y < plan.y0 + k.h + 5; y++) for (let a = plan.x0 - 5; a < plan.x0 + k.w + 5; a++) {
       if (!g.map.passableAt(a, y, null)) continue;
       if (a > plan.x0 && a < plan.x0 + k.w - 1 && y > plan.y0 && y < plan.y0 + k.h - 1) inside.push([a, y]);
       else if (a < plan.x0 || a >= plan.x0 + k.w || y < plan.y0 || y >= plan.y0 + k.h) yard.push([a, y]);
     }
-    const pick = (l: [number, number][]): Spot => spot(...(l[Math.floor(r() * l.length)] ?? plan.door)), b = spot(...bed), seat = pick(inside), rise = 5.5 + r(), late = 21.3 + r();
-    const stops: PlanStop[] = [
-      { from: 0, to: rise, act: 'sleep', place: 'bed', at: b }, { from: rise, to: rise + 0.8, act: 'meal', place: 'table', at: seat }, { from: rise + 0.8, to: 12, act: 'work', place: 'out', at: pick(yard) }, { from: 12, to: 12.8, act: 'meal', place: 'table', at: seat },
-      { from: 12.8, to: 17.5, act: 'work', place: 'out', at: pick(yard) }, { from: 17.5, to: late, act: 'home', place: 'home', at: seat }, { from: late, to: 24, act: 'sleep', place: 'bed', at: b },
-    ];
-    const name = this.s.homesteads.list.find((h) => h.id === plan.home)?.name;
-    return { ...x.p, day, plan: stops, home: seat, homeId: plan.home, homeKind: 'home', homeName: name, household: 'your household', role: x.p.female ? 'wife' : 'husband', shop: undefined, template: 'craft' };
+    const pick = (l: [number, number][]): Spot => spot(...(l[Math.floor(r() * l.length)] ?? plan.door)), b = spot(...bed), seat = pick(inside), rise = 5.5 + r(), late = (age < 13 ? 19.5 : 21.3) + r(), by = age < 13 ? 'leisure' as const : 'work' as const;
+    // (The smallest are where they are put.)
+    if (age < 3) return { home: seat, plan: [{ from: 0, to: 24, act: 'home', place: 'home', at: seat }] };
+    return { home: seat, plan: [
+      { from: 0, to: rise, act: 'sleep', place: 'bed', at: b }, { from: rise, to: rise + 0.8, act: 'meal', place: 'table', at: seat }, { from: rise + 0.8, to: 12, act: by, place: 'out', at: pick(yard) }, { from: 12, to: 12.8, act: 'meal', place: 'table', at: seat },
+      { from: 12.8, to: 17.5, act: by, place: 'out', at: pick(yard) }, { from: 17.5, to: late, act: 'home', place: 'home', at: seat }, { from: late, to: 24, act: 'sleep', place: 'bed', at: b },
+    ] };
+  }
+  /** The same, for a child of the house: they sleep on the floor by the bed (game/home/children.ts). */
+  dayAt(home: string, r: () => number, age: number): { plan: PlanStop[]; home: Spot } | null {
+    const at = this.house(home);
+    if (!at) return null;
+    const day = this.about(at.plan, at.bed, r, age);
+    for (const q of day.plan) if (q.act === 'sleep') q.at = day.home;
+    return day;
+  }
+  private daily(x: Spouse, plan: BuildPlan, bed: [number, number], day: number): PlacedPerson {
+    const q = this.about(plan, bed, this.rnd(`day#${day}`), 30), name = this.s.homesteads.list.find((h) => h.id === plan.home)?.name;
+    return { ...x.p, day, ...q, homeId: plan.home, homeKind: 'home', homeName: name, household: 'your household', role: x.p.female ? 'wife' : 'husband', shop: undefined, template: 'craft' };
   }
   /** A door that is open to the wanderer: their spouse's (game/town/households.ts). */
   door(folk: Resident[]): boolean {
@@ -496,8 +527,10 @@ export class Marriage {
         s.farms.handsTend(x.stead, 3);
       }
     }
-    if (near) this.eases(x, M.DAILY.together);
-    else if (gone > bears) this.weighs(x, 'away', M.DAILY.apart * (1 + Math.min(1, (gone - bears) / 60)));
+    if (near) {
+      this.eases(x, M.DAILY.together);
+      s.children.night(1, r);
+    } else if (gone > bears) this.weighs(x, 'away', M.DAILY.apart * (1 + Math.min(1, (gone - bears) / 60)));
     if (!idle && x.jar < 5 && this.now - x.since > 20 * DAY) this.weighs(x, 'bare', M.DAILY.bare);
     const unlike = 0.55 - this.alike(p);
     if (unlike > 0) this.weighs(x, 'unlike', M.DAILY.unlike * (unlike / 0.55));
@@ -538,6 +571,7 @@ export class Marriage {
   }
   private leaves(x: Spouse): void {
     const s = this.s, c = s.company.of(x.p.id), r = s.people.person(x.p.id);
+    s.children.parted(x.p.name, 'left');
     x.apart = this.now;
     x.promise = undefined;
     this.open = null;
@@ -555,6 +589,7 @@ export class Marriage {
       if (!x.apart) this.leaves(x);
       if (c) s.company.sendsHome(c, 'parted from you');
     } else {
+      s.children.parted(x.p.name, 'died');
       s.game.say(`${x.p.name} is dead. You were married for ${this.long(x)}. You go on setting out two cups for some time.`, undefined, 'hurt');
       s.player?.get(Mood)?.add({ id: 'wed', text: `Mourning ${x.p.given}`, value: -12, until: this.now + 40 * DAY });
     }

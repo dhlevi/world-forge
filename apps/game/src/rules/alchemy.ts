@@ -43,6 +43,8 @@ export const ALCH_EFFECTS: AlchEffect[] = [
   { id: 'strength', name: 'strengthening', ill: false, does: 'the body is stronger' },
   { id: 'visions', name: 'visions', ill: false, does: 'things unseen are glimpsed' },
   { id: 'ward', name: 'warding', ill: false, does: 'curses and the uncanny are kept off' },
+  { id: 'quicken', name: 'quickening', ill: false, does: 'a child is likelier to come of a night together' },
+  { id: 'barren', name: 'no consequences', ill: false, does: 'a child is less likely to come of a night together' },
   { id: 'sicken', name: 'sickening', ill: true, does: 'the stomach heaves' },
   { id: 'toxin', name: 'poison', ill: true, does: 'it harms within' },
   { id: 'numb', name: 'numbing', ill: true, does: 'the limbs grow numb and slow' },
@@ -83,6 +85,11 @@ export interface Ingredient {
 
 /** Hand-written effects for the plants whose words mislead or say too little. */
 const BY_HAND: Record<string, [string, number][]> = {
+  hawthorn: [['strength', 3], ['quicken', 2]],
+  'date palm': [['quicken', 3], ['nourish', 1]],
+  'wild wheat': [['quicken', 2], ['nourish', 1]],
+  feverfew: [['fever', 3], ['ease', 3], ['barren', 2]],
+  'water lily': [['calm', 3], ['barren', 3]],
   willow: [['ease', 3], ['fever', 2]],
   'arctic willow': [['ease', 3], ['nourish', 1]],
   birch: [['ease', 2], ['wake', 1]],
@@ -121,7 +128,7 @@ const BY_HAND: Record<string, [string, number][]> = {
   rowan: [['ward', 3], ['nourish', 1]],
   'desert rose': [['toxin', 4], ['numb', 2]],
   'strangler vine': [['numb', 3], ['toxin', 1]],
-  juniper: [['cleanse', 2], ['gut', 1], ['ward', 1]],
+  juniper: [['barren', 3], ['cleanse', 2], ['gut', 1], ['ward', 1]],
 };
 
 /** What the words of a plant's uses give (medicine first, then poison, then magic, then food). */

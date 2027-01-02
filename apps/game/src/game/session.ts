@@ -138,6 +138,7 @@ import { Campaigns } from './war/campaigns';
 import { Aftermath } from './war/aftermath';
 import { Battles } from './war/battles';
 import type { Seen } from '../rules/values';
+import { Children } from './home/children';
 import { Marriage } from './home/marriage';
 import { Conscience } from './wanderer/conscience';
 import { Crown } from './story/crown';
@@ -324,6 +325,8 @@ export interface SessionHost {
   warband?(): void;
   /** The settlement about a homestead (screens/village.ts). */
   village?(home: string): void;
+  /** The wanderer's family (screens/family.ts). */
+  family?(): void;
   /** A voyage by sea under way, its window opened again (screens/voyage.ts; a game loaded at sea). */
   voyage?(): void;
   /** The prayer window (screens/prayer.ts): at a shrine or altar, its offerings and calls. */
@@ -612,6 +615,8 @@ export class PlaySession {
   }
   /** Courting, and the wanderer's marriage (game/home/marriage.ts). */
   readonly marriage: Marriage = new Marriage(this);
+  /** The wanderer's children (game/home/children.ts; docs/design/heirs.md). */
+  readonly children: Children = new Children(this);
   /** Who is hostile to whom, and whom each goes for (game/combat/threats.ts); harm gone astray, and the people's shots (game/combat/mishaps.ts). */
   readonly threats = new Threats(this);
   readonly mishaps = new Mishaps(this);
@@ -1334,6 +1339,7 @@ export class PlaySession {
       this.reign.tick();
       this.crown.tick();
       this.marriage.tick();
+      this.children.tick();
       this.sieges.tick();
       this.living.tick(t);
     },
@@ -1563,10 +1569,15 @@ export class PlaySession {
     return best ? this.vice.places(best) : null;
   }
 
+  /** A settlement and its places of note: the worker's, or, where it is of the wanderer's own founding, by what stands there (game/home/village-plan.ts). */
+  askSite(id: string, at?: { lon: number; lat: number }): ReturnType<SessionWorld['site']> {
+    return this.village.plans.has(id) ? Promise.resolve({ site: this.village.plans.site(id), gates: [] }) : this.world.site(id, at);
+  }
+
   /** Remembers a settlement as the worker gave it (the city view's). */
   rememberSite(site: SiteInfo): void {
     // As the worker gave it: without the houses the city view shows (game/town/vice.ts, `view`).
-    this.siteCache.set(site.id, site.places.some((p) => p.kind === 'den') ? { ...site, places: site.places.filter((p) => p.kind !== 'den') } : site);
+    this.siteCache.set(site.id, site.places.some((p) => /^(den|home)$/.test(p.kind)) ? { ...site, places: site.places.filter((p) => !/^(den|home)$/.test(p.kind)) } : site);
   }
 
   /** The settlement whose places of note are about the wanderer, as the worker gave it (kept), if known. */
@@ -1582,7 +1593,7 @@ export class PlaySession {
     if (this.siteCache.has(st.id)) return this.siteCache.get(st.id) ?? null;
     this.siteCache.set(st.id, null);
     const [lon, lat] = this.travel.party();
-    background(this.world.site(st.id, { lon, lat }).then((r) => {
+    background(this.askSite(st.id, { lon, lat }).then((r) => {
       this.siteCache.set(st.id, r.site);
     }), 'the game');
     return null;
@@ -1598,7 +1609,7 @@ export class PlaySession {
     }
     this.siteCache.set(town.id, null);
     const [lon, lat] = this.travel.party();
-    background(this.world.site(town.id, { lon, lat }).then((r) => {
+    background(this.askSite(town.id, { lon, lat }).then((r) => {
       this.siteCache.set(town.id, r.site);
       this.hereAt = '';
       this.lookHere();

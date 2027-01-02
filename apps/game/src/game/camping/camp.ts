@@ -118,7 +118,7 @@ export function townAt(g: Game, x: number, y: number): { name: string; tier: str
   // In the deep: a city of the deep about the wanderer (at its level: game/game.ts).
   if (inTheDeep(g)) return g.hud.town ?? null;
   const mx = (x + 0.5) * TILE_M, my = -(y + 0.5) * TILE_M;
-  for (const s of g.sites) if ((s.tier === 'town' || s.tier === 'city') && Math.hypot(s.x - mx, s.y - my) < s.radiusM) return s;
+  for (const s of g.sites) if (!s.mine && (s.tier === 'town' || s.tier === 'city') && Math.hypot(s.x - mx, s.y - my) < s.radiusM) return s;
   return null;
 }
 

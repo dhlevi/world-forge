@@ -41,6 +41,10 @@ export class HomesteadScreen extends Screen {
   standing() {
     return this.home ? this.play.session.homesteads.standing(this.home) : null;
   }
+  family(): void {
+    this.close();
+    this.play.session.host.family?.();
+  }
   /** To those who live about it, and what they have in common (screens/village.ts). */
   village(): void {
     const h = this.home;

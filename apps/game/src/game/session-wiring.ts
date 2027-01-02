@@ -148,7 +148,7 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.aftermath.people(), ...ps.soldiering.people(), ...ps.battles.people(), ...ps.sieges.people(), ...ps.warband.people(), ...ps.reign.people(), ...ps.marriage.people(), ...ps.village.people(), ...ps.village.menHere(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.fey.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.aftermath.people(), ...ps.soldiering.people(), ...ps.battles.people(), ...ps.sieges.people(), ...ps.warband.people(), ...ps.reign.people(), ...ps.marriage.people(), ...ps.children.people(), ...ps.village.people(), ...ps.village.menHere(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.fey.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
