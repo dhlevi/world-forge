@@ -133,7 +133,7 @@ export class Rivals {
   }
   /** Those who work about a place, the nearest first (the towns' and the cities'; from farther off where there are few). */
   about(lon: number, lat: number): { key: string; km: number; home: MarketNode }[] {
-    const near = (this.s.markets.nodes ?? []).filter((m) => SEATS[m.tier]).map((m) => ({ m, km: kmBetween(lon, lat, m.lon, m.lat) })).filter((x) => x.km <= FAR_KM).sort((a, b) => a.km - b.km);
+    const near = (this.s.markets.nodes ?? []).filter((m) => SEATS[m.tier] && !m.mine).map((m) => ({ m, km: kmBetween(lon, lat, m.lon, m.lat) })).filter((x) => x.km <= FAR_KM).sort((a, b) => a.km - b.km);
     const out: { key: string; km: number; home: MarketNode }[] = [];
     for (const { m, km } of near) {
       if (out.length >= ABOUT_MOST || (km > ABOUT_KM && out.length >= ABOUT_LEAST)) break;

@@ -119,7 +119,7 @@ design round); XL, several stages (a new system that others build on).
 | N66 | *From play, 31 December 2026:* **taking a great foe's place**: the warlord's, and a kingdom after it. **Done**, 1 January 2027 (great-foes.md, Taking a warlord's place). Later: a lich's or a prophet's place; a great foe's lieutenant; more of ruling. | XL |
 | N67 | *From play, 1 January 2027:* **values for everyone**, and the wanderer's conscience ([values.md](design/values.md)). **Done**, 1 January 2027. | L |
 | N68 | *From play, 1 January 2027:* **courtship, marriage and a household** (values.md, stage 2). **Done**, 1 January 2027. Later: more ways of courting; the third person met. | L |
-| N69 | *From play, 1 January 2027:* **settlements**: from a hamlet to a town, run from one's own hall (values.md, stage 3). | XL |
+| N69 | *From play, 1 January 2027:* **settlements**: from a hamlet to a town, run from one's own hall ([settlements.md](design/settlements.md)). **Run 1 done**, 1 January 2027: the land, growth, building, the box, votes, the temple, the realm's claim, leading and not. **Run 2 done**, the same day: its name, streets, a town, a market among the world's, war. Later: the in-town view. | XL |
 | N70 | *From play, 1 January 2027:* **heirs, and retiring** (values.md, stage 4). | L |
 | N71 | *From play, 1 January 2027:* **kingdoms**: council, governors, laws, succession (values.md, stage 5). | XL |
 | N2 | People speak their own language, or one they share with the wanderer. **Done** (21 November 2026). | M |

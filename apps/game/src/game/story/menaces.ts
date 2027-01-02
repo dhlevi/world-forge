@@ -138,7 +138,7 @@ export class Menaces {
     const taken = new Set(this.active().map((m) => m.town.id));
     const fit = nodes.filter((m) => {
       const km = kmBetween(lon, lat, m.lon, m.lat);
-      return on ? m.id === on : (m.tier === 'town' || m.tier === 'city') && !taken.has(m.id) && km >= range[0] && km <= range[1] && roads(m).length > 0;
+      return on ? m.id === on : (m.tier === 'town' || m.tier === 'city') && !m.mine && !taken.has(m.id) && km >= range[0] && km <= range[1] && roads(m).length > 0;
     });
     // (A town the likelier than a city: there is less wall to it. And one of a warlike people.)
     const pick = fit.flatMap((m) => new Array<MarketNode>((m.tier === 'town' ? 3 : 1) * (m.warlike ? 2 : 1)).fill(m));

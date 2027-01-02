@@ -8,7 +8,7 @@ Design, from play and the player's answers (1 January 2027). Backlog N67 to N71.
 |---|---|---|
 | 1 | **Values for everyone:** what people hold to, and so what they make of what is done. **Built** (below). | N67 |
 | 2 | **Courtship, marriage and a household,** for anyone and not for rulers only. Adults only. **Built** (below). | N68 |
-| 3 | **Settlements:** from the hamlet by a homestead to a village and a town, run from a council at one's own hall. | N69 |
+| 3 | **Settlements** ([settlements.md](settlements.md), run 1 **built**)**:** from the hamlet by a homestead to a village and a town, run from a council at one's own hall. | N69 |
 | 4 | **Heirs, and retiring:** playing on as one's child, grown, or as one adopted. | N70 |
 | 5 | **Kingdoms:** a council, people set over towns, laws, succession. | N71 |
 

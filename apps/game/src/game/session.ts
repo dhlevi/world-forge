@@ -210,6 +210,7 @@ import { FolkLaw } from './law/folk-law';
 import { Burnables } from './field/burnables';
 import { Regions } from './travel/regions';
 import { Hamlet } from './home/hamlet';
+import { Village } from './home/village';
 import { HomeWorld } from './home/home-world';
 import { Neighbours } from './home/neighbours';
 import { heritageStart, inherit } from './story/heritage';
@@ -321,6 +322,8 @@ export interface SessionHost {
   battle?(): void;
   /** The wanderer's company, and their army (screens/warband.ts). */
   warband?(): void;
+  /** The settlement about a homestead (screens/village.ts). */
+  village?(home: string): void;
   /** A voyage by sea under way, its window opened again (screens/voyage.ts; a game loaded at sea). */
   voyage?(): void;
   /** The prayer window (screens/prayer.ts): at a shrine or altar, its offerings and calls. */
@@ -593,6 +596,8 @@ export class PlaySession {
   readonly homeWorld = new HomeWorld(this);
   /** What a hamlet by a homestead has in common (game/home/hamlet.ts). */
   readonly hamlet = new Hamlet(this);
+  /** The settlement that grows up about one (game/home/village.ts; docs/design/settlements.md). */
+  readonly village: Village = new Village(this);
   readonly neighbours = new Neighbours(this);
   /** Hands hired to work on them (game/home/hands.ts; H3). */
   readonly hands = new Hands(this);
@@ -1303,6 +1308,7 @@ export class PlaySession {
     homeWorld: (t) => {
       this.homeWorld.tick(t);
       this.hamlet.tick(t);
+      this.village.tick(false);
     },
     neighbours: (t) => this.neighbours.tick(t),
     hands: (t) => this.hands.tick(t),

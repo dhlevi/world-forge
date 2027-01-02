@@ -556,7 +556,7 @@ onBeforeUnmount(() => {
       :herbs="session.herbs"
       :wayfaring="session.wayfaring"
       :camps="session.campsAway"
-      :destinations="() => [...session.quests.destinations(), ...session.rivals.destinations(), ...session.menaces.destinations(), ...session.campaigns.destinations(), ...session.warband.destinations(), ...session.cataclysm.destinations(), ...session.fey.courts.destinations()]"
+      :destinations="() => [...session.quests.destinations(), ...session.rivals.destinations(), ...session.menaces.destinations(), ...session.village.destinations(), ...session.campaigns.destinations(), ...session.warband.destinations(), ...session.cataclysm.destinations(), ...session.fey.courts.destinations()]"
       :magic-marks="() => session.magic.looseEnds.marks()"
       :left-marks="() => session.traces.marks()"
       :fire-marks="() => session.fires.travelMarks()"

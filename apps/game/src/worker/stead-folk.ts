@@ -20,6 +20,7 @@ import { pickOf } from '../util';
 const TRADES: Record<string, [string[], string[]]> = {
   farm: [['farmer'], ['farmer', 'dairymaid', 'farmhand']],
   croft: [['crofter', 'woodcutter', 'beekeeper', 'charcoal burner', 'shepherd'], ['crofter', 'spinner']],
+  cottage: [['labourer', 'spinner', 'carter', 'cobbler', 'cooper', 'potter', 'seamstress'], ['labourer', 'spinner', 'washerwoman']],
   lodge: [['hunter', 'trapper', 'herbalist', 'hermit'], ['hunter']],
 };
 
@@ -56,7 +57,7 @@ export function steadHousehold(plan: SteadPlan, culture: number): SteadSoul[] {
 
 /** A homestead's name, from its head: "Arn Holt's farm". */
 export function steadName(plan: SteadPlan, head: string): string {
-  return `${head}'s ${plan.site.kind === 'farm' ? 'farm' : plan.site.kind === 'croft' ? 'croft' : 'lodge'}`;
+  return `${head}'s ${plan.site.kind === 'farm' ? 'farm' : plan.site.kind}`;
 }
 
 /** The household as people of the map, each with their day about the place. */

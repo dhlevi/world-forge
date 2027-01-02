@@ -52,6 +52,5 @@ export const COMMONS: Record<CommonId, { id: CommonId; name: string; object: str
   mill: { id: 'mill', name: 'hand mill', object: 'millstone', cost: 120, days: 7, about: 'A pair of dressed stones for all to grind at, you among them. Each house puts more in the box for it.' },
   bell: { id: 'bell', name: 'watch bell', object: 'ferry_bell', cost: 70, days: 4, about: 'A bell on a post, for whoever sees trouble first. Thieves and robbers think twice about a place that wakes all at once.' },
 };
-export const NEIGHBOURS_WELL = 7, DUES = 6, DUES_MILL = 1.5, DUES_EVERY_D = 30, BOX_MOST = 400;
 /** Days a new household camps on its ground before its house stands, and before its byre and field do. */
 export const HOUSE_D = 12, LAND_D = 45;

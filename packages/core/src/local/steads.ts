@@ -37,7 +37,8 @@ const WAY_R = 160, WAY_STEP = 8;
 /** Closer to a homestead of the wanderer's than this (tiles), none is laid. */
 export const STEAD_AVOID = 40;
 
-export type SteadKind = 'farm' | 'croft' | 'lodge';
+/** (A cottage is a house on a street, with a garden behind: none stands in the wild.) */
+export type SteadKind = 'farm' | 'croft' | 'lodge' | 'cottage';
 export type SteadWalls = 'log' | 'stone' | 'adobe';
 
 export interface SteadSite {
@@ -48,6 +49,8 @@ export interface SteadSite {
   seed: number;
   kind: SteadKind;
   walls: SteadWalls;
+  /** Which way its door looks, where that matters: 1 south, -1 north. */
+  face?: 1 | -1;
 }
 
 type XY = [number, number];
@@ -101,12 +104,16 @@ const LAY: Record<SteadKind, {
     half: [7, 6], house: ['small', -3, -4], garden: [3, -4, 5, -1], yard: [-3, 0, 1, 2],
     things: [[-5, -3, 'woodpile'], [-5, 1, 'drying_rack'], [2, 3, 'fire_out']],
   },
+  cottage: {
+    half: [4, 7], house: ['middling', -2, -1], garden: [-3, -6, 3, -3], yard: [-3, 4, 3, 5],
+    things: [[3, 1, 'woodpile'], [-3, 1, 'barrel']],
+  },
 };
 
 /** Lays a homestead out, its floors and yard at a height (m); each turned or mirrored by its seed. */
 export function planStead(site: SteadSite, floorM: number): SteadPlan {
   const r = mulberry32(site.seed ^ 0x57ead), L = LAY[site.kind], S = WALL[site.walls];
-  const mx = r() < 0.5 ? -1 : 1, my = r() < 0.5 ? -1 : 1;
+  const mx = r() < 0.5 ? -1 : 1, turned = r() < 0.5 ? -1 : 1, my = site.face ?? turned;
   const at = (x: number, y: number): XY => [site.x + x * mx, site.y + y * my];
   const edits = new Map<string, SurfaceEdit>();
   const set = (x: number, y: number, e: Omit<SurfaceEdit, 'x' | 'y'>) => {

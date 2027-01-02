@@ -13,6 +13,8 @@ export class WarbandScreen extends Screen {
   popup = true;
   readonly state = reactive({ rev: 0, message: '', sure: null as string | null });
 
+  readonly title: string = 'Soldiers';
+
   constructor(readonly play: PlayScreen) {
     super();
   }
@@ -27,10 +29,14 @@ export class WarbandScreen extends Screen {
     if (sure && this.state.sure !== id) this.state.sure = id;
     else {
       this.state.sure = null;
-      this.state.message = id.startsWith('reign:') ? s.reign.act(id) : id.startsWith('crown:') ? s.crown.act(id) : id.startsWith('army:') ? s.command.act(id) : s.warband.act(id);
+      this.state.message = this.does(id);
       s.redraw();
     }
     this.state.rev++;
+  }
+  protected does(id: string): string {
+    const s = this.play.session;
+    return id.startsWith('reign:') ? s.reign.act(id) : id.startsWith('crown:') ? s.crown.act(id) : id.startsWith('army:') ? s.command.act(id) : s.warband.act(id);
   }
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Escape' || (e.code === 'KeyJ' && e.shiftKey)) this.close();

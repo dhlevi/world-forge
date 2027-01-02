@@ -145,7 +145,7 @@ export class Reign {
   /** A town whose roads a company of one's own might be put upon. */
   private might(): MarketNode | undefined {
     const [lon, lat] = this.s.travel.party();
-    return [...(this.s.markets.nodes ?? [])].filter((m) => m.tier === 'town' || m.tier === 'city').map((m) => ({ m, km: kmBetween(lon, lat, m.lon, m.lat) })).filter((x) => x.km < BEGINS_KM && !this.s.menaces.active().some((y) => y.town.id === x.m.id)).sort((a, b) => a.km - b.km)[0]?.m;
+    return [...(this.s.markets.nodes ?? [])].filter((m) => !m.mine && (m.tier === 'town' || m.tier === 'city')).map((m) => ({ m, km: kmBetween(lon, lat, m.lon, m.lat) })).filter((x) => x.km < BEGINS_KM && !this.s.menaces.active().some((y) => y.town.id === x.m.id)).sort((a, b) => a.km - b.km)[0]?.m;
   }
   private rises(town: string, step: number, burnt: Menace['burnt'] = []): void {
     const s = this.s, a = s.player?.get(Identity), m = s.menaces.takes(town, { name: this.me(), by: R.NAMES[hashString(`${s.o.settings.seed}#${this.me()}`) % R.NAMES.length], female: !!a?.d.female, ci: a?.d.culture ?? 0 }, step, burnt);

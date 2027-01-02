@@ -1,11 +1,11 @@
 /**
  * The hamlet about a homestead (docs/design/homestead.md, H8): what its households make in common when the wanderer finds the coin, each a
- * real thing on the ground, and the box they all put into. A hamlet is three households or more (game/home/neighbours.ts).
+ * real thing on the ground. (The box they all put into, and the rest of it: game/home/village.ts.) A hamlet is three households or more (game/home/neighbours.ts).
  */
 import { objectId } from '@worldforge/core/local/tiles';
 import { Inventory } from '../../actors/items/inventory';
 import { moneyText } from '../../actors/components/index';
-import { BOX_MOST, COMMONS, DUES, DUES_EVERY_D, DUES_MILL, NEIGHBOURS_MOST, NEIGHBOURS_WELL, type CommonId } from '../../rules/home-world';
+import { COMMONS, type CommonId } from '../../rules/home-world';
 import { HOME_R } from '../../rules/homestead';
 import { FLATTENED } from '../../rules/hauling';
 import { cap, chebXY, DAY } from '../../util';
@@ -22,7 +22,7 @@ interface Common {
 }
 export interface HamletState {
   works?: Partial<Record<CommonId, Common>>;
-  /** Copper in the box, and the day it was last paid into. */
+  /** (Of an older game: copper in the box, and the day it was last paid into.) */
   box?: number;
   paid?: number;
 }
@@ -44,7 +44,8 @@ export class Hamlet {
   }
   /** How many households there is room for about it. */
   room(home: string): number {
-    return this.has(home, 'well') ? NEIGHBOURS_WELL : NEIGHBOURS_MOST;
+    const h = this.s.homesteads.list.find((x) => x.id === home);
+    return h ? this.s.village.room(h) : 0;
   }
   /** What stands at a tile of a hamlet's own. */
   at(x: number, y: number): CommonId | null {
@@ -98,27 +99,19 @@ export class Hamlet {
     return `You go round the doors, and by evening it is settled: a ${c.name}, and your ${moneyText(c.cost)} toward it. They pace out the place among them, and disagree about it, and will have it done in ${c.days} days or so.`;
   }
 
-  // ---- The box ----------------------------------------------------------------------------------------
-
-  box(h: Homestead): number {
-    return Math.floor(this.of(h.id)?.box ?? 0);
-  }
-  empty(h: Homestead): string {
-    const n = this.box(h), st = this.of(h.id);
-    if (!n || !st) return 'There is nothing in it.';
-    st.box = 0;
-    this.s.player!.need(Inventory).earn(n);
-    this.s.player!.changed();
-    return `You empty the box: ${moneyText(n)}. Somebody has put in a button.`;
+  /** Begun by the households themselves, out of their own box (game/home/village.ts): what it costs, or null for not enough in it or begun already. */
+  begins(h: Homestead, id: CommonId, has: number): number | null {
+    const c = COMMONS[id], st = this.s.homeWorld.state(h), works = ((st.hamlet ??= {}).works ??= {});
+    if (works[id] || has < c.cost) return null;
+    works[id] = { x: h.x + 6, y: h.y - 6, done: Math.floor(this.g.time / DAY) + c.days };
+    return c.cost;
   }
 
-  passDay(h: Homestead, st: HomeState, day: number): void {
-    if (!this.s.neighbours.hamlet(h.id)) return;
-    const c = (st.hamlet ??= {}), n = this.s.neighbours.of(h.id).length;
-    c.paid ??= day;
-    if (day - c.paid < DUES_EVERY_D) return;
-    c.paid = day;
-    c.box = Math.min(BOX_MOST, (c.box ?? 0) + n * DUES * (c.works?.mill?.up ? DUES_MILL : 1));
+  /** The box of an older game is put in with the village's. */
+  passDay(h: Homestead, st: HomeState): void {
+    if (!st.hamlet?.box) return;
+    this.s.village.of(h).box += st.hamlet.box;
+    st.hamlet.box = undefined;
   }
 
   /** What is due is set up on the ground, once its place is on the map and nothing is in the way of it. */
@@ -143,8 +136,8 @@ export class Hamlet {
   }
 
   /** For the homestead's window. */
-  view(h: Homestead): { box: string; room: number; works: { id: CommonId; name: string; about: string; cost: string; days: number; up: boolean; why: string | null }[] } | null {
+  view(h: Homestead): { works: { id: CommonId; name: string; about: string; cost: string; days: number; up: boolean; why: string | null }[] } | null {
     if (!this.s.neighbours.hamlet(h.id)) return null;
-    return { box: this.box(h) ? moneyText(this.box(h)) : '', room: this.room(h.id), works: Object.values(COMMONS).map((c) => ({ id: c.id, name: cap(c.name), about: c.about, cost: moneyText(c.cost), days: c.days, up: this.has(h.id, c.id), why: this.whyNot(h, c.id) })) };
+    return { works: Object.values(COMMONS).map((c) => ({ id: c.id, name: cap(c.name), about: c.about, cost: moneyText(c.cost), days: c.days, up: this.has(h.id, c.id), why: this.whyNot(h, c.id) })) };
   }
 }

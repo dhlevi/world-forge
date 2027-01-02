@@ -79,7 +79,9 @@ export interface WarbandData {
   taken: Record<string, { men: number; who: string[] }>;
   camp?: { key: string; spot: NonNullable<Camped['spot']> };
 }
-export interface Act { id: string; label: string; why: string | null; sure?: boolean   /** What those by say to it, before it is done. */
+export interface Act { id: string; label: string; why: string | null; sure?: boolean   /** Words of the wanderer's own go with it: what is asked for. */
+  ask?: string;
+  /** What those by say to it, before it is done. */
   says?: string[];
 }
 export interface Section { title: string; lines: string[]; acts: Act[] }

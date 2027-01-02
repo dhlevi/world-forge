@@ -72,6 +72,8 @@ export interface MarketsData {
   moved: Record<string, Record<number, number> | number[]>;
   /** Barter at the stalls today (E5): by "place|day", the coin a seller has paid out and what they owe in trade. */
   barters?: Record<string, { paid: number; credit: number }>;
+  /** Markets that are not the seed's, and where their goods go. */
+  own?: { m: MarketNode; to: [string, number][] }[];
   /** What the wanderer knows of prices elsewhere (E2): by market id, the day, and each good's price then in silver (0: not dealt in). */
   known?: Record<string, { day: number; f: number[]; heard?: boolean }>;
 }
@@ -111,6 +113,8 @@ export interface MarketsCtx {
   /** A great foe at work about (game/story/menaces.ts): what it does to a market, and whose roads are beset; none in tests that leave it out. */
   /** The realms' wars on the ground (game/war/campaigns.ts): a town besieged, sacked or newly taken. */
   campaigns?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
+  /** A settlement of the wanderer's that takes trade from it (game/home/village.ts); none in tests that leave it out. */
+  village?: { marketHit(m: MarketNode): { cond: number; why: string } | null };
   menaces?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
   /** Fire and flood about the towns (game/weather/hazards.ts; X5c); none in tests that leave it out. */
   hazards?: { marketHit(m: MarketNode): { flood: boolean; fire: boolean } };
@@ -146,6 +150,40 @@ export class Markets {
   /** The towns and cities by where they are (for the nearest to a place). */
   private grid = new PlaceGrid<MarketNode>([]);
 
+  /** Markets that are not the seed's (game/home/village.ts): each with the towns its goods go to, and how far (km). */
+  private own = new Map<string, { m: MarketNode; to: [string, number][] }>();
+  /** One begun, or as it stands now. */
+  keeps(m: MarketNode, to: [string, number][]): void {
+    const had = this.index.get(m.id);
+    this.own.set(m.id, { m, to });
+    if (!this.nodes) return;
+    if (had === undefined) this.joins(m, to);
+    else {
+      const { nb: _nb, realm, ...rest } = m, at = this.nodes[had];
+      Object.assign(at, rest);
+      if (at.realm !== realm) {
+        at.realm = realm;
+        this.pairs(this.nodes);
+      }
+      this.own.get(m.id)!.m = at;
+    }
+    this.stir();
+  }
+  private joins(m: MarketNode, to: [string, number][]): void {
+    const nodes = this.nodes!, i = nodes.push(m) - 1;
+    this.index.set(m.id, i);
+    this.byId.set(m.id, m);
+    this.grid.add(m);
+    m.nb = [];
+    for (const [id, km] of to) {
+      const j = this.index.get(id);
+      if (j === undefined) continue;
+      m.nb.push([j, km, 0, 0]);
+      nodes[j].nb = [...nodes[j].nb, [i, km, 0, 0]];
+    }
+    this.pairs(nodes);
+  }
+
   setMarkets(m: MarketNode[]): void {
     this.nodes = m;
     this.grid = new PlaceGrid(m);
@@ -154,6 +192,7 @@ export class Markets {
     this.index = new Map(m.map((x, i) => [x.id, i]));
     this.taken.clear();
     this.asked = true;
+    for (const x of this.own.values()) this.joins(x.m, x.to);
   }
   private pairs(m: MarketNode[]): void {
     this.realmPairs = new Set();
@@ -171,7 +210,7 @@ export class Markets {
     if (!m || i === undefined || !this.nodes) return;
     m.realm = realm;
     this.taken.set(i, realm);
-    for (const [k, v] of this.byId) if (v.tier === 'village') this.byId.delete(k);
+    for (const [k, v] of this.byId) if (v.tier === 'village' && !v.mine) this.byId.delete(k);
     this.pairs(this.nodes);
     this.stir();
   }
@@ -333,8 +372,8 @@ export class Markets {
     const sick = this.sickToday.get(m.id);
     const sickNow = !!sick && (sick.i > 0.002 || sick.d > 0.002);
     // Fire and flood about the town in the last season (game/weather/hazards.ts; X5c).
-    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false }, foe = this.s.menaces?.marketHit(m) ?? null, end = this.s.cataclysm?.marketHit(m) ?? null, war = this.s.campaigns?.marketHit(m) ?? null;
-    if (!border && !sickNow && !hz.flood && !hz.fire && !foe && !end && !war) {
+    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false }, foe = this.s.menaces?.marketHit(m) ?? null, end = this.s.cataclysm?.marketHit(m) ?? null, war = this.s.campaigns?.marketHit(m) ?? null, outdone = this.s.village?.marketHit(m) ?? null;
+    if (!border && !sickNow && !hz.flood && !hz.fire && !foe && !end && !war && !outdone) {
       this.modCache.set(m.id, r.whole);
       return r.whole;
     }
@@ -346,6 +385,10 @@ export class Markets {
       for (const id of ['tools', 'iron', 'horses']) f[GOOD.get(id)!] *= hit.arms;
       cond += hit.cond;
       why.push(hit.why);
+    }
+    if (outdone) {
+      cond += outdone.cond;
+      why.push(outdone.why);
     }
     if (end) {
       for (const id of FOOD) f[GOOD.get(id)!] *= end.food;
@@ -447,9 +490,19 @@ export class Markets {
     return out;
   }
 
+  /** The towns of the seed about a place, the nearest first. */
+  townsNear(lon: number, lat: number, km: number): { m: MarketNode; km: number }[] {
+    return this.nodes ? this.grid.near(lon, lat, km).filter((x) => !x.t.mine && x.t.tier !== 'village').map((x) => ({ m: x.t, km: x.km })).sort((a, b) => a.km - b.km) : [];
+  }
+  /** Where one's goods go that is not the seed's. */
+  waysOf(id: string): [string, number][] {
+    return this.own.get(id)?.to ?? [];
+  }
+
   /** The nearest town's or city's market to a place (within some 50 km). */
   nearestTown(lon: number, lat: number): MarketNode | undefined {
-    return this.nodes ? this.grid.nearest(lon, lat, VILLAGE_REACH_KM) : undefined;
+    // (A market of the wanderer's own counts as one once it is a town.)
+    return this.nodes ? this.grid.nearest(lon, lat, VILLAGE_REACH_KM, (t) => !t.mine || t.tier !== 'village') : undefined;
   }
 
   /** The staple food's price there: the cheapest of the staples dealt in. */
@@ -862,7 +915,7 @@ export class Markets {
         kinds.push([a, b, realms.kind(a, b)]);
       }
     }
-    return { seed: this.s.o.settings.seed, month: Math.floor(this.s.game.time / (30 * 86400)), days, moved, realmMods: [...realmMods.values()], marketMods, cond, beset, atWar, kinds, taken: [...this.taken], seedTolls: !realms.info };
+    return { seed: this.s.o.settings.seed, month: Math.floor(this.s.game.time / (30 * 86400)), days, moved, realmMods: [...realmMods.values()], marketMods, cond, beset, atWar, kinds, taken: [...this.taken], ...(this.own.size ? { added: nodes.slice(nodes.length - this.own.size) } : {}), seedTolls: !realms.info };
   }
 
   /** The pairs of realms (a < b) that a way joins: those whose relation sets a toll. */
@@ -879,7 +932,7 @@ export class Markets {
     };
     const today = `|${Math.floor(this.s.game.time / 86400)}`;
     const barters = [...this.barters].filter(([k, b]) => k.endsWith(today) && (b.paid || b.credit));
-    return { day: this.day, moved: Object.fromEntries([...this.moved].map(([id, v]) => [id, sparse(v)])), known: Object.fromEntries(this.known), ...(barters.length ? { barters: Object.fromEntries(barters.map(([k, b]) => [k, { ...b }])) } : {}) };
+    return { day: this.day, ...(this.own.size ? { own: [...this.own.values()].map((x) => ({ m: { ...x.m, nb: [] }, to: x.to })) } : {}), moved: Object.fromEntries([...this.moved].map(([id, v]) => [id, sparse(v)])), known: Object.fromEntries(this.known), ...(barters.length ? { barters: Object.fromEntries(barters.map(([k, b]) => [k, { ...b }])) } : {}) };
   }
 
   import(d: MarketsData | undefined): void {
@@ -896,5 +949,6 @@ export class Markets {
       this.moved.set(id, a);
     }
     this.day = d.day ?? -1;
+    for (const x of d.own ?? []) this.keeps(x.m, x.to);
   }
 }

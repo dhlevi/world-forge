@@ -16,6 +16,7 @@ import type { EventData, EventPerson, Events } from '../events';
 import type { EventKindDef } from './kind';
 import type { Homestead } from '../home/homestead';
 import { shareFood, shareOption } from './shared';
+import { reach } from '../../rules/village';
 
 /** What a guest leaves for a night's bed (copper), and a beggar is given. */
 const GUEST_LEAVES = [2, 6], ALMS = 2;
@@ -410,7 +411,7 @@ export const SETTLERS: EventKindDef = {
     welcome(ev, e) {
       const h = ev.s.homesteads.list.find((x) => x.id === e.tie);
       if (!h) return '';
-      const n = ev.s.neighbours.settle(h, ev.s.neighbours.propose(e.seed, walls(ev, h)).site, culture(ev, h));
+      const n = ev.s.neighbours.settle(h, ev.s.neighbours.propose(e.seed, walls(ev, h)).site, culture(ev, h), reach(ev.s.neighbours.of(h.id).length));
       if (!n) {
         ev.leave(e);
         return `They look about, and talk together, and shake their heads. "It is all too steep and too wet about here to build on. We thank you for the offer."`;

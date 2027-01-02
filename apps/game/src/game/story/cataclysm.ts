@@ -221,7 +221,7 @@ export class Cataclysms {
   /** Every so many days in the dark years, one of the towns deep in it goes; never all of them, and never with the wanderer in it. */
   private takes(c: Cataclysm, day: number): void {
     if (c.stage < FALLS.from || day % FALLS.every) return;
-    const p = this.s.travel.party(), fit = (this.s.markets.nodes ?? []).filter((m) => m.tier !== 'village' && !c.fallen?.some((f) => f.id === m.id) && !c.spared?.includes(m.id) && (hashString(`${c.id}#${m.id}#falls`) % 1000) / 1000 < FALLS.most && this.depth(m.lon, m.lat) >= FALLS.depth && kmBetween(...p, m.lon, m.lat) > 5);
+    const p = this.s.travel.party(), fit = (this.s.markets.nodes ?? []).filter((m) => m.tier !== 'village' && !m.mine && !c.fallen?.some((f) => f.id === m.id) && !c.spared?.includes(m.id) && (hashString(`${c.id}#${m.id}#falls`) % 1000) / 1000 < FALLS.most && this.depth(m.lon, m.lat) >= FALLS.depth && kmBetween(...p, m.lon, m.lat) > 5);
     const m = fit[Math.floor(this.rnd(`${c.id}#falls#${day}`)() * fit.length)];
     if (m) this.falls(c, m);
   }
@@ -264,7 +264,7 @@ export class Cataclysms {
     const nodes = this.s.markets.nodes ?? [], [lon, lat] = this.s.travel.party(), r = this.rnd(`begins#${this.d.n + 1}`);
     const fit = nodes.filter((m) => {
       const km = kmBetween(lon, lat, m.lon, m.lat);
-      return km >= range[0] && km <= range[1] && m.nb.some((x) => !x[2] && nodes[x[0]]);
+      return !m.mine && km >= range[0] && km <= range[1] && m.nb.some((x) => !x[2] && nodes[x[0]]);
     }).sort((a, b) => Math.abs(b.lat) - Math.abs(a.lat));
     const town = fit[Math.floor(r() * Math.min(4, fit.length))];
     if (!town) return null;

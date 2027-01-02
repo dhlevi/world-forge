@@ -154,7 +154,7 @@ console.log('the hamlet');
   ok(/wants/.test(s.hamlet.whyNot(h, 'well') ?? ''), 'it wants coin');
   inv(s).earn(1000);
   const m = inv(s).money();
-  ok(s.hamlet.room(h.id) === 4 && /disagree about it/.test(s.hamlet.order(h, 'well', X + 5, Y)) && inv(s).money() === m - 90 && /days yet/.test(s.hamlet.whyNot(h, 'well')!), 'a well ordered');
+  ok(s.hamlet.room(h.id) === 7 && /disagree about it/.test(s.hamlet.order(h, 'well', X + 5, Y)) && inv(s).money() === m - 90 && /days yet/.test(s.hamlet.whyNot(h, 'well')!), 'a well ordered');
   s.hamlet.order(h, 'mill', X - 5, Y);
   s.hamlet.order(h, 'bell', X, Y + 5);
   s.hamlet.tick(g.time);
@@ -162,21 +162,27 @@ console.log('the hamlet');
   g.time += 10 * DAY;
   s.hamlet.tick(g.time);
   const w = s.homeWorld.state(h).hamlet!.works!;
-  ok(obj(s, w.well!.x, w.well!.y) === 'well' && obj(s, w.mill!.x, w.mill!.y) === 'millstone' && obj(s, w.bell!.x, w.bell!.y) === 'ferry_bell' && s.hamlet.room(h.id) === 7, 'all three on the ground, and room for more households');
+  ok(obj(s, w.well!.x, w.well!.y) === 'well' && obj(s, w.mill!.x, w.mill!.y) === 'millstone' && obj(s, w.bell!.x, w.bell!.y) === 'ferry_bell' && s.hamlet.room(h.id) > 7, 'all three on the ground, and room for more households');
   ok(g.objectWords!(w.bell!.x, w.bell!.y) === 'the hamlet\'s watch bell', 'called what it is');
   Object.assign(g, { px: w.bell!.x + 1, py: w.bell!.y });
   ok(!s.ferries.actions(w.bell!.x, w.bell!.y).length, 'no ferry comes to it');
   Object.assign(g, { px: w.mill!.x + 1, py: w.mill!.y });
   ok(s.hamlet.benchesBeside().includes('mill'), 'corn may be ground at the mill');
-  const st = s.homeWorld.state(h), day = Math.floor(g.time / DAY);
-  for (let d = 0; d <= 60; d++) s.hamlet.passDay(h, st, day + d);
-  ok(s.hamlet.box(h) === 54, `two months' dues in the box: ${s.hamlet.box(h)} copper`);
+  // The dues (game/home/village.ts), and the box of an older game.
+  const st = s.homeWorld.state(h), day = Math.floor(g.time / DAY), V = s.village.of(h);
+  st.hamlet!.box = 20;
+  V.wall = { done: 1e15 };
+  for (let d = 0; d <= 60; d++) {
+    s.hamlet.passDay(h, st);
+    s.village.passDay(h, st, day + d);
+  }
+  ok(V.box > 60 && V.box < 110 && !st.hamlet!.box, `two months' dues in the box, and what was in the old one: ${V.box} copper`);
   const save = JSON.parse(JSON.stringify(s.snapshot()));
   checkSave(save);
   const b = await play({ save: save as never, settle: null });
-  ok(b.hamlet.has(b.homesteads.list[0].id, 'bell') && b.hamlet.box(b.homesteads.list[0]) === 54, 'kept in a save');
-  const m1 = inv(s).money();
-  ok(/a button/.test(s.hamlet.empty(h)) && inv(s).money() === m1 + 54 && !s.hamlet.box(h), 'emptied');
+  ok(b.hamlet.has(b.homesteads.list[0].id, 'bell') && b.village.of(b.homesteads.list[0]).box === V.box, 'kept in a save');
+  const m1 = inv(s).money(), had = Math.min(100, Math.floor(V.box));
+  ok(/a button/.test(s.village.act(h, 'vl:take')) && inv(s).money() === m1 + had, 'and taken from');
   b.dispose();
   s.dispose();
 }

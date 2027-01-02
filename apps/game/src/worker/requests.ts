@@ -15,6 +15,7 @@ import type { PrisonCells, PrisonPlace } from './prison';
 import type { Followed, WaysHere } from '@worldforge/core/local/way-net';
 import type { RouteStep } from './protocol';
 import type { DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, MarketNode, PlaceRoom, RealmsInfo, TownNode } from './protocol';
+import type { Gives } from '../rules/village';
 
 /** The country about a homestead (game/home/home-world.ts): the nearest settlement, and town or city, how near a road is (km; null: none within 4), whose land it is, and its people. */
 export interface Homeland {
@@ -24,6 +25,9 @@ export interface Homeland {
   realm?: { id: string; name: string };
   region?: { id: string; name: string };
   culture: number;
+  /** What the land would give a settlement (worker/land.ts), and the faith of the country. */
+  gives?: Gives;
+  faith?: string;
 }
 
 /** A road or track followed (game/travel/wayfaring.ts): the steps of it, where they end, and what they come to. */

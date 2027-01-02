@@ -20,6 +20,7 @@ import { moneyText } from '../../actors/components/index';
 import { defOf, itemName } from '../../actors/items/item';
 import { CALL_FAME, callGap, fameDay, fameMost, fameWord, MEN_AGAIN_D, MEN_D, NOTICE_COST, NOTICE_DAYS, NOTICE_FOR, openness, RAID_AGAIN_D, RAID_FAME, SETTLE_DAYS, SETTLE_FAME, SETTLE_KM, TAX_EVERY_D, TAX_FAME, TAX_KM, TAX_LATE, TAX_MISSES, TAX_WAIT_D, taxOf, THIEF_BELL, THIEF_DAY, THIEF_GEESE, THIEF_GUARD } from '../../rules/home-world';
 import { GUARDED } from '../../rules/contracts';
+import { WALL } from '../../rules/village';
 import { HOME_R } from '../../rules/homestead';
 import { chebXY, DAY } from '../../util';
 import type { Homeland } from '../../worker/requests';
@@ -28,6 +29,7 @@ import type { Homestead } from './homestead';
 import type { PlaySession } from '../session';
 import { STOCK } from '../../rules/husbandry';
 import type { HamletState } from './hamlet';
+import type { VillageState } from './village';
 
 export interface HomeState {
   fame: number;
@@ -51,6 +53,8 @@ export interface HomeState {
   notice?: number;
   /** What its hamlet has made in common, and what it has paid into the box (game/home/hamlet.ts). */
   hamlet?: HamletState;
+  /** And how it stands as a place of its own (game/home/village.ts). */
+  village?: VillageState;
   news?: string[];
 }
 
@@ -150,13 +154,15 @@ export class HomeWorld {
     }
     // Settlers set out: near settled lands of themselves, or having read the wanderer's notice.
     if (st.notice !== undefined && st.notice < now) st.notice = undefined;
-    if (!st.coming && near < s.hamlet.room(h.id)) {
+    // (Once there are neighbours, others come by what they hear of the place: game/home/village.ts. A notice brings them all the same.)
+    if (!st.coming && near < s.hamlet.room(h.id) && st.village?.doors !== 'shut' && (!near || st.notice !== undefined)) {
       const lands = land.near && land.near.km <= SETTLE_KM && st.fame >= SETTLE_FAME;
       const p = st.notice !== undefined ? 1 / NOTICE_DAYS : lands ? 1 / SETTLE_DAYS : 0;
       if (p && this.rnd(h, 'settlers', day)() < p) st.coming = true;
     }
     this.taxDay(h, st, day);
-    s.hamlet.passDay(h, st, day);
+    s.hamlet.passDay(h, st);
+    s.village.passDay(h, st, day);
   }
 
   private tell(st: HomeState, text: string): void {
@@ -283,12 +289,15 @@ export class HomeWorld {
     if (st.callAt === undefined || now - st.callAt > 5 * DAY) st.callAt = now + gap * (0.3 + 0.7 * s.game.dice.random());
     if (now < st.callAt || st.fame < CALL_FAME) return;
     const raid = st.fame >= RAID_FAME && (st.raided === undefined || now - st.raided > RAID_AGAIN_D * DAY) && s.homesteads.plans.some((p) => p.home === h.id && p.done) && !((s.health()?.pain() ?? 0) > 0.3);
-    const kinds: [EventKind, number][] = day ? [['guest', 3], ['beggar', 2], ['hawker', 2.5], ...(raid ? [['raiders', (s.hamlet.has(h.id, 'bell') ? 0.35 : 0.7) * (s.contracts.guarding(h.id) ? GUARDED : 1)] as [EventKind, number]] : [])] : raid && (hour >= 20 || hour < 4) ? [['raiders', 0.5], ['guest', 1.5]] : hour < 21 && hour >= 18 ? [['guest', 3]] : [];
+    const kinds: [EventKind, number][] = day ? [['guest', 3], ['beggar', 2], ['hawker', 2.5], ...(raid ? [['raiders', (s.hamlet.has(h.id, 'bell') ? 0.35 : 0.7) * (s.village.walled(h) ? WALL.raidsLess : 1) * (s.contracts.guarding(h.id) ? GUARDED : 1)] as [EventKind, number]] : [])] : raid && (hour >= 20 || hour < 4) ? [['raiders', 0.5], ['guest', 1.5]] : hour < 21 && hour >= 18 ? [['guest', 3]] : [];
     if (!kinds.length) return;
     st.callAt = now + gap * (0.6 + 0.8 * s.game.dice.random());
     let roll = s.game.dice.random() * kinds.reduce((n, [, w]) => n + w, 0);
     const k = kinds.find(([, w]) => (roll -= w) < 0)?.[0] ?? kinds[0][0];
-    if (k === 'raiders') st.raided = now;
+    if (k === 'raiders') {
+      st.raided = now;
+      s.village.raided(h);
+    }
     send(k);
   }
 

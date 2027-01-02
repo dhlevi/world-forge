@@ -318,7 +318,7 @@ export class Voyages {
     const now = this.s.game.time, out: Passage[] = [];
     for (const [j, laneKm, sea, toll] of m.nb) {
       const b = nodes[j];
-      if (sea === 1 || !b) continue;
+      if (sea === 1 || !b || b.mine) continue;
       const km = this.courses.get(`land:${m.id}>${b.id}`)?.km ?? laneKm;
       if (km > CARAVAN_MAX_KM) continue;
       const hours = Math.max(1, Math.ceil(km / CARAVAN_KM_DAY)) * 24, f = fares(km, 'caravan', hours);
@@ -333,7 +333,7 @@ export class Voyages {
     const m = this.node(fromId), nodes = this.s.markets.nodes, ask = this.s.world.requestRoute;
     if (!m || !nodes || !ask) return;
     const fr = this.s.travel.frame;
-    await Promise.all(m.nb.filter((n) => n[2] !== 1 && nodes[n[0]] && n[1] <= CARAVAN_MAX_KM).map(async (n) => {
+    await Promise.all(m.nb.filter((n) => n[2] !== 1 && nodes[n[0]] && !nodes[n[0]].mine && n[1] <= CARAVAN_MAX_KM).map(async (n) => {
       const b = nodes[n[0]], key = `land:${m.id}>${b.id}`;
       if (this.courses.has(key)) return;
       const r = await ask([m.lon, m.lat], [b.lon, b.lat]).catch(() => null);
@@ -349,7 +349,7 @@ export class Voyages {
   roadsCharted(fromId: string): boolean {
     const m = this.node(fromId), nodes = this.s.markets.nodes;
     if (!m || !nodes || !this.s.world.requestRoute) return true;
-    return m.nb.every((n) => n[2] === 1 || !nodes[n[0]] || n[1] > CARAVAN_MAX_KM || this.courses.has(`land:${m.id}>${nodes[n[0]].id}`));
+    return m.nb.every((n) => n[2] === 1 || !nodes[n[0]] || nodes[n[0]].mine || n[1] > CARAVAN_MAX_KM || this.courses.has(`land:${m.id}>${nodes[n[0]].id}`));
   }
 
   /** When the next ferry or ship sails on a lane, from a time. */

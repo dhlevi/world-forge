@@ -28,7 +28,7 @@ import type { Homestead } from './homestead';
 import type { PlaySession } from '../session';
 
 /** How far from the homestead's middle a neighbour settles (tiles), and how near the wanderer they are kept in the world. */
-const FROM = 44, TO = 80, NEAR = 130;
+const FROM = 44, TO = 80, NEAR = 170;
 /** Copper for a basket of what they can spare; days between the days they lend a hand, and how well they must think of the wanderer. */
 const BASKET = 4, HAND_AGAIN_D = 10, HAND_REGARD = 12;
 
@@ -44,6 +44,8 @@ export interface Neighbour {
   /** When they last sold a basket, and lent a hand. */
   sold?: number;
   lent?: number;
+  /** They have gone, and the house stands empty. */
+  gone?: boolean;
 }
 
 export interface NeighboursSave {
@@ -65,7 +67,7 @@ export class Neighbours {
   }
 
   of(home: string): Neighbour[] {
-    return this.list.filter((n) => n.home === home);
+    return this.list.filter((n) => n.home === home && !n.gone);
   }
 
   plan(n: Neighbour): SteadPlan {
@@ -83,11 +85,11 @@ export class Neighbours {
   }
 
   /** Level, open ground for them near a homestead, as the map lies; null if there is none in sight of it. */
-  private ground(h: Homestead, site: SteadSite): [number, number] | null {
+  private ground(h: Homestead, site: SteadSite, far = TO): [number, number] | null {
     const g = this.g, W = site.kind === 'farm' ? 15 : 11, H = site.kind === 'farm' ? 12 : 10;
-    for (let k = 0; k < 160; k++) {
-      const a = g.dice.random() * Math.PI * 2, d = FROM + g.dice.random() * (TO - FROM), x = Math.round(h.x + Math.cos(a) * d), y = Math.round(h.y + Math.sin(a) * d);
-      if (chebXY(x, y, h.x, h.y) < FROM || this.list.some((n) => chebXY(n.site.x, n.site.y, x, y) < 34)) continue;
+    for (let k = 0; k < 160 + (far - TO) * 4; k++) {
+      const a = g.dice.random() * Math.PI * 2, d = FROM + g.dice.random() * (far - FROM), x = Math.round(h.x + Math.cos(a) * d), y = Math.round(h.y + Math.sin(a) * d);
+      if (chebXY(x, y, h.x, h.y) < FROM || this.list.some((n) => chebXY(n.site.x, n.site.y, x, y) < (n.site.kind === 'cottage' ? 24 : 34)) || this.s.village.byStreet(h, x, y)) continue;
       if (this.clear(x - W, y - H, x + W, y + H, x, y)) return [x, y];
     }
     return null;
@@ -106,9 +108,33 @@ export class Neighbours {
     return true;
   }
 
+  /** Level open ground, with nothing of anybody's on it, for a thing of the place's own (game/home/village.ts). */
+  open(x0: number, y0: number, x1: number, y1: number): boolean {
+    return this.clear(x0, y0, x1, y1, x0, y0);
+  }
+  /** The heads of its households. */
+  heads(home: string): PlacedPerson[] {
+    return this.of(home).map((n) => steadPeople(this.s.o.settings.seed, this.plan(n), n.culture, this.g.time)[0]).filter((p) => !this.s.people.dead.has(p.id));
+  }
+  /** The last to come, gone again: whose household it was. */
+  leaves(home: string): string | null {
+    const n = this.of(home).sort((a, b) => b.came - a.came)[0], who = n && steadPeople(this.s.o.settings.seed, this.plan(n), n.culture, this.g.time)[0].name;
+    if (!n) return null;
+    n.gone = true;
+    this.folk.delete(n.site.id);
+    return who;
+  }
+  /** Their days are to be thought of again. */
+  changed(): void {
+    this.folk.clear();
+  }
+
   /** They are welcomed: they choose their ground and camp on it. Returns whether there was any. */
-  settle(h: Homestead, site: SteadSite, culture: number): Neighbour | null {
-    const at = this.ground(h, site);
+  settle(h: Homestead, site: SteadSite, culture: number, far = TO): Neighbour | null {
+    // (On a street, if there is one with room on it; else a farm or a croft, on ground of its own.)
+    const lot = this.s.village.lot(h, site.seed);
+    if (lot) site = { ...site, kind: 'cottage', face: lot.face };
+    const at = lot ? ([lot.x, lot.y] as [number, number]) : this.ground(h, site, far);
     if (!at) return null;
     const n: Neighbour = { site: { ...site, x: at[0], y: at[1] }, home: h.id, culture, floorM: Math.round(this.g.map.elev(at[0], at[1])), came: this.g.time, built: 0 };
     this.list.push(n);
@@ -169,7 +195,7 @@ export class Neighbours {
   /** Those to keep in the world: of the households about the wanderer. */
   people(): PlacedPerson[] {
     const g = this.g, day = Math.floor(g.time / DAY);
-    return this.list.filter((n) => chebXY(n.site.x, n.site.y, g.px, g.py) <= NEAR).flatMap((n) => {
+    return this.list.filter((n) => !n.gone && chebXY(n.site.x, n.site.y, g.px, g.py) <= NEAR).flatMap((n) => {
       let f = this.folk.get(n.site.id);
       if (!f || f.day !== day || f.built !== n.built) {
         const p = this.plan(n), people = steadPeople(this.s.o.settings.seed, p, n.culture, g.time);
@@ -185,6 +211,8 @@ export class Neighbours {
           q.at = q.plan.find((st) => hour >= st.from && hour < st.to)?.at ?? q.plan[0].at;
           if (!n.built) q.home = q.plan[0].at!;
         }
+        this.s.village.keepers(n.home, people, n.site.id);
+        for (const q of people) q.at = q.plan.find((st) => hour >= st.from && hour < st.to)?.at ?? q.plan[0].at;
         this.folk.set(n.site.id, (f = { day, built: n.built, people }));
       }
       return f.people.filter((q) => !this.s.people.dead.has(q.id) && !this.s.hands.has(q.id));
@@ -195,7 +223,7 @@ export class Neighbours {
   groups(): AnimalGroup[] {
     const g = this.g;
     if (g.z !== null) return [];
-    return this.list.filter((n) => n.built && chebXY(n.site.x, n.site.y, g.px, g.py) <= NEAR).flatMap((n) => {
+    return this.list.filter((n) => n.built && !n.gone && chebXY(n.site.x, n.site.y, g.px, g.py) <= NEAR).flatMap((n) => {
       const p = this.plan(n);
       return p.beasts.flatMap((sid): AnimalGroup[] => {
         const herd = /cattle|sheep|goat/.test(sid);
@@ -248,14 +276,14 @@ export class Neighbours {
   /** The name folk have given the place, once there are households enough to be a hamlet. */
   hamlet(home: string): string | null {
     if (this.of(home).length < HAMLET) return null;
-    return `${this.s.player?.get(Identity)?.d.given ?? 'Wanderer'}'s Stead`;
+    return this.s.village.called(home) ?? `${this.s.player?.get(Identity)?.d.given ?? 'Wanderer'}'s Stead`;
   }
 
   /** The way to each from a homestead, for its window. */
   lines(h: Homestead, way: (x: number, y: number) => string): string[] {
     return this.of(h.id).map((n) => {
       const head = steadPeople(this.s.o.settings.seed, this.plan(n), n.culture, this.g.time)[0];
-      return `${head.name}, ${head.trade}, and household: ${n.built === 0 ? 'camped, and building' : n.built === 1 ? 'a house and a garden' : n.site.kind === 'farm' ? 'a farm, with its byre and field' : 'a croft, with its field'}, ${way(n.site.x, n.site.y)}`;
+      return `${head.name}, ${head.trade}, and household: ${n.built === 0 ? 'camped, and building' : n.built === 1 ? 'a house and a garden' : n.site.kind === 'farm' ? 'a farm, with its byre and field' : n.site.kind === 'cottage' ? 'a house on the street' : 'a croft, with its field'}, ${way(n.site.x, n.site.y)}`;
     });
   }
 

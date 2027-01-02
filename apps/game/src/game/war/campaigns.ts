@@ -91,6 +91,9 @@ const CATCH_UP = 90;
 /** Realms made in play have ids from here. */
 const BORN = 1_000_000;
 
+/** A village of the wanderer's, which has a market and is no town yet: no army goes out of its way for it. */
+const small = (m: MarketNode): boolean => !!m.mine && m.tier === 'village';
+
 export class Campaigns {
   d: CampaignsData = NONE();
   private applied = false;
@@ -132,11 +135,16 @@ export class Campaigns {
   }
   private sort(): void {
     this.towns = new Map();
-    for (const m of this.nodes) if (m.realm >= 0) {
+    for (const m of this.nodes) if (m.realm >= 0 && !small(m)) {
       const l = this.towns.get(m.realm);
       if (l) l.push(m);
       else this.towns.set(m.realm, [m]);
     }
+  }
+
+  /** A settlement of the wanderer's has become a town, and is one for armies as well (game/home/village.ts). */
+  counts(): void {
+    if (this.applied) this.sort();
   }
 
   /** The towns that have changed hands, and the realms made and gone, put upon the seed's (once both are here). */
@@ -253,7 +261,7 @@ export class Campaigns {
       }
       if (i !== from && !this.friendly(a, m.realm) && m.realm >= 0) continue;
       for (const [j, km, sea] of m.nb) {
-        if (!nodes[j] || done.has(j)) continue;
+        if (!nodes[j] || done.has(j) || small(nodes[j])) continue;
         const r = nodes[j].realm;
         if (r >= 0 && !this.friendly(a, r) && !this.foe(a.realm, r)) continue;
         const nd = d + (sea ? km / 3 + 250 : km);

@@ -34,6 +34,7 @@ import { landfallOf, marketGraph, seaCourseOf, seaRouteOf } from './markets';
 import { riverLanesOf } from './river-lanes';
 import { faithOfLand, faithViewOf } from './faith-view';
 import { hazardsNear } from './hazards';
+import { landGives } from './land';
 import { realmGraph } from './realms';
 import { harvestsAt, tradeDays } from './trade';
 import { deepAtlas, deepLanding, deepWayAt } from './deep';
@@ -93,7 +94,7 @@ function homeland(w: GeneratedWorld, l: LocalWorld, x: number, y: number): Homel
     if (s.tier !== 'village' && (!town || km < town.km)) town = it;
   }
   const roadKm = [0.2, 0.5, 1, 2, 4].find((km) => l.roadNear(lon, lat, km * 1000)) ?? null;
-  return { near, town, roadKm, ...polityAt(w, lon, lat), culture: cultureOf(w, { lon, lat }) ?? 0 };
+  return { near, town, roadKm, ...polityAt(w, lon, lat), culture: cultureOf(w, { lon, lat }) ?? 0, gives: landGives(l, x, y), faith: faithOfLand(w, lon, lat) ?? undefined };
 }
 
 /** A settlement about the wanderer, as the game gets it. */

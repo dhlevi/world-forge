@@ -60,6 +60,10 @@ export class Testing {
         trials: [{ id: 'mr:love', label: 'Somebody near is taken with you' }, { id: 'mr:wed', label: 'Married, to somebody near', why: s.marriage.spouse ? 'You are married.' : null }, ...([['away', 'Forty days away from them'], ['other', 'They have found somebody else'], ['leave', 'They have had enough']] as const).map(([id, label]) => ({ id: `mr:${id}`, label, why: s.marriage.spouse ? null : 'You are not married.' }))],
       },
       {
+        name: 'A settlement', now: ((h) => (h ? `${s.village.name(h)}: ${s.neighbours.of(h.id).length} households; the land would keep ${s.village.keeps(h)}.` : 'You have no homestead.'))(s.village.here() ?? s.homesteads.list[0]),
+        trials: ([['grow', 'Three more households'], ['build', 'What is being built is done'], ['town', 'A town, at once'], ['box', 'Eight hundred in the box'], ['rival', 'Merchants come about prices'], ['wall', 'They talk of a wall'], ['temple', 'A priest asks for ground'], ['claim', 'The realm asks whose it is'], ['men', 'The realm\'s men, for one who refused']] as const).map(([id, label]) => ({ id: `vl:${id}`, label, why: s.homesteads.list.length ? null : 'You have no homestead.' })),
+      },
+      {
         name: 'A warlord', now: m ? `${m.who.name}, called ${m.who.by}, about ${m.town.name}: ${s.menaces.step(m).word}. Strength ${Math.round(m.strength)}.${m.serve && !m.serve.over ? ` You serve him: trust ${m.serve.trust}.` : ''}` : 'None at work near you.',
         trials: [
           { id: 'war:begin', label: 'One rises near here', why: nodes ?? (m ? 'There is one already.' : null) }, { id: 'war:step', label: 'On to the next step', why: !m ? none : m.step >= KINDS[m.kind].steps.length ? 'He has the town.' : null },
@@ -94,6 +98,7 @@ export class Testing {
     if (!t || t.why) return t?.why ?? '';
     if (what === 'realm') return s.campaigns.trial(a);
     if (what === 'reign') return s.reign.trial(a);
+    if (what === 'vl') return s.village.trial(a);
     if (what === 'mr') return s.marriage.trial(a);
     if (what === 'values') {
       // (Nothing is done but what people make of it; the six hours between are let go by.)
