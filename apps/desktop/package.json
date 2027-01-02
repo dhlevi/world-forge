@@ -1,7 +1,7 @@
 {
   "name": "@worldforge/desktop",
-  "version": "0.1.0",
-  "description": "World Forge Wanderer for the desktop: the game in an Electron window",
+  "version": "1.0.0",
+  "description": "World Forge for the desktop: the atlas and the game, Wanderer, in an Electron window",
   "license": "ISC",
   "private": true,
   "type": "module",
@@ -16,12 +16,12 @@
     "dist": "npm run build && npm run renderer && electron-builder --publish never"
   },
   "devDependencies": {
-    "electron": "45.0.0",
+    "electron": "45.8.3",
     "electron-builder": "26.17.0"
   },
   "build": {
     "appId": "com.worldforge.wanderer",
-    "productName": "World Forge Wanderer",
+    "productName": "World Forge",
     "directories": {
       "output": "release"
     },
@@ -37,14 +37,17 @@
         "dmg",
         "zip"
       ],
-      "identity": null
+      "identity": "-",
+      "icon": "build/icon.png",
+      "hardenedRuntime": false
     },
     "win": {
       "target": [
         "nsis",
         "zip"
       ],
-      "executableName": "WorldForgeWanderer"
+      "executableName": "WorldForge",
+      "icon": "build/icon.png"
     },
     "linux": {
       "target": [
@@ -52,7 +55,11 @@
         "tar.gz"
       ],
       "category": "Game",
-      "executableName": "world-forge-wanderer"
-    }
-  }
+      "executableName": "world-forge",
+      "icon": "build/icon.png"
+    },
+    "artifactName": "World-Forge-${version}-${os}-${arch}.${ext}",
+    "publish": null
+  },
+  "author": "dhlevi"
 }

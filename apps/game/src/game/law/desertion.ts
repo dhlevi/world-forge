@@ -30,7 +30,7 @@ import { SELF } from '../../world/reputation';
 import type { Resident } from '../../world/population';
 import type { SitePlace } from '../../worker/protocol';
 import { moneyWords } from '../quests/words';
-import { cap } from '../../util';
+import { an, cap } from '../../util';
 import type { Actor } from '../../actors/actor';
 import type { Law } from '../../world/law';
 import type { FactionBook } from '../../world/factions';
@@ -133,7 +133,7 @@ export class Desertion {
     this.s.reputation.deed('criminal', 4, 3, { realm });
     const q = this.s.quests.fromObligation({
       id: `ob:deserter:${realm.id}${this.s.quests.list.some((q) => q.template === 'tpl_deserter') ? `:${Math.floor(t)}` : ''}`, template: 'tpl_deserter', party: { kind: 'site', id: realm.id, name: realm.name, siteId: null },
-      amount: PARDON, what: 'desertion', featured: true, words: { realm: realm.name, rank: `${/^[aeiou]/.test(rank) ? 'an' : 'a'} ${rank}` },
+      amount: PARDON, what: 'desertion', featured: true, words: { realm: realm.name, rank: `${an(rank)}` },
     });
     if (q && this.d) this.d.quest = q.id;
   }

@@ -9,7 +9,7 @@ import { defOf, itemName, itemValue, type Item } from '../../actors/items/item';
 import { LAYERS } from '../../actors/items/defs';
 import { armsFactor } from '../../actors/items/stuff';
 import { moneyText } from '../../actors/components/index';
-import { listAnd } from '../../util';
+import { an, listAnd } from '../../util';
 import type { Companion, Party } from './party';
 import type { PlaySession } from '../session';
 
@@ -184,7 +184,7 @@ export class PartyGear {
     const it = this.inv(c)?.get(uid);
     if (!it || !c.lent?.includes(uid)) return 'It is mine already.';
     c.lent = c.lent.filter((x) => x !== uid);
-    this.s.people.opinions.add(c.p.id, c.p.name, `gave me a ${itemName(it)}`, Math.min(15, 3 + Math.floor(itemValue(it) / 40)), this.s.game.time, 90);
+    this.s.people.opinions.add(c.p.id, c.p.name, `gave me ${an(itemName(it))}`, Math.min(15, 3 + Math.floor(itemValue(it) / 40)), this.s.game.time, 90);
     this.changed(c);
     return `Mine? For good? I will not forget it.`;
   }

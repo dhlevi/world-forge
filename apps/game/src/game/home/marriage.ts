@@ -159,7 +159,7 @@ export class Marriage {
     const id = r.p.id;
     if (this.open !== id) {
       if (this.is(id)) return [{ id: 'mr:open', label: 'About the two of us.', why: null }];
-      return this.free(r) && (this.suits[id] || this.regard(id) >= 5) ? [{ id: 'mr:open', label: this.suits[id] ? 'Stay with them a while. (Courting)' : 'Say something that is not about the weather. (Courting)', why: null }] : [];
+      return this.free(r) && (this.suits[id] || this.regard(id) >= 5) ? [{ id: 'mr:open', label: this.suits[id] ? 'Stay with them a while. (Courting)' : 'Small talk. (Courting)', why: null }] : [];
     }
     return [...(this.is(id) ? this.wedded(r) : this.courting(r)), { id: 'mr:close', label: 'About something else.', why: null }];
   }

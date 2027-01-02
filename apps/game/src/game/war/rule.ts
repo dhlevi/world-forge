@@ -279,6 +279,7 @@ export class Rule {
     if (!m || m.realm < 0 || m.tier === 'village') return [];
     const x = this.ruler(m.realm), g = this.governor(m), l = this.laws(m.realm), mine = this.mine(m.realm), out: string[] = [];
     if (mine) out.push(g ? `It is yours. ${g.name} holds it for you.` : m.id === this.s.crown.d!.seat ? 'It is yours, and you hold it yourself.' : 'It is yours, and nobody holds it for you.');
+    else if (x && m === this.s.campaigns.seat(m.realm)) out.push(`${x.name} rules from here.`);
     else if (g) out.push(`${g.name} holds it${x ? ` for ${x.name}` : ''}${K.skims(g.v) > 0.16 ? ', and has a new house' : g.v.honesty > 40 ? ', and is thought honest' : ''}.`);
     const is = K.LAW_IDS.map((k) => K.LAWS[k].opts[l[k]].is).filter(Boolean);
     return is.length ? [...out, is.join(' ')] : out;

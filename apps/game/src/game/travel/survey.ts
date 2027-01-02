@@ -14,7 +14,7 @@ import { Identity, Skills } from '../../actors/components/index';
 import { Inventory } from '../../actors/items/inventory';
 import { makeItem, type Item } from '../../actors/items/item';
 import { BOUGHT, chartWorth, countCells, drawTrue, MAP_KINDS, MAPS, OLD, packCells, qualityOf, sameGround, STALE, surveyReach, surveySlow, surveyTrue, trueWords, unpackCells, type Chart, type MapKind } from '../../actors/items/charts';
-import { cap, kmBetween } from '../../util';
+import { an, cap, kmBetween } from '../../util';
 import type { RouteStep, SitePlace } from '../../worker/protocol';
 import { DCELL, DCELL_M, TRAVEL_SIGHT_M } from '../discovery';
 import type { PlaySession } from '../session';
@@ -151,7 +151,7 @@ export class Survey {
     it.maker = s.player.get(Identity)?.name;
     if (this.inv?.stow(it)) s.game.ground.put(s.game.px, s.game.py, [it]);
     s.player.changed();
-    s.game.say(`You have drawn a ${it.name}: ${trueWords(it.chart!.acc)}.`);
+    s.game.say(`You have drawn ${an(it.name ?? 'map')}: ${trueWords(it.chart!.acc)}.`);
     return it;
   }
   /** The map itself, of what is set down: a traveller's has all the country known, surveyed or not. */

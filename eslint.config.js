@@ -19,7 +19,7 @@ const projects = [
 ];
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/out/**', 'backups/**', 'apps/desktop/renderer/**', '**/tuning/data/**', 'Claude outputs/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/out/**', 'backups/**', 'apps/desktop/renderer/**', 'apps/desktop/release/**', 'release/**', '**/tuning/data/**', 'Claude outputs/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/essential'],

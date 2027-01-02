@@ -36,7 +36,7 @@ import { Needs } from './needs';
 import { Magic } from './components/magic';
 import { Inventory } from './items/inventory';
 import { defOf, type Item } from './items/item';
-import { cap, clamp } from '../util';
+import { an, cap, clamp } from '../util';
 import { livesThrough } from './time-passed';
 
 export type WoundKind = 'cut' | 'stab' | 'bruise' | 'fracture' | 'crush' | 'bite' | 'burn' | 'frostbite';
@@ -1001,8 +1001,8 @@ export class Health extends Component {
     const body = this.actor?.get(Body);
     if (w.kind === 'fracture' && w.start >= (def?.hp ?? 20) * 0.15 && w.splinted === undefined && splintable(w.part)) {
       const eff = 0.75;
-      this.d.lasting.push({ part: w.part, eff, text: `a ${name} that knit crooked` });
-      body?.d.wounds.push({ part: w.part, kind: 'fracture', severity: Math.round(w.start), scar: `a ${name} that knit crooked, from ${w.cause}` });
+      this.d.lasting.push({ part: w.part, eff, text: `${an(name)} that knit crooked` });
+      body?.d.wounds.push({ part: w.part, kind: 'fracture', severity: Math.round(w.start), scar: `${an(name)} that knit crooked, from ${w.cause}` });
       this.note(`The bone in your ${name} has knit, but crooked: it will never be quite right.`, false);
       return;
     }

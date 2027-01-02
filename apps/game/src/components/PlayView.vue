@@ -488,7 +488,8 @@ onMounted(async () => {
   await renderer.init(el.value!);
   rain.mount(el.value!);
   const n = await tiles.load(import.meta.env.BASE_URL);
-  tilesetNote.value = n
+  // (A note for whoever is drawing the tiles: not for players.)
+  if (import.meta.env.DEV) tilesetNote.value = n
     ? `Tileset: ${tiles.drawn.size} drawn${tiles.standIns.size ? `, ${tiles.standIns.size} stood in for` : ''}, the rest placeholders.`
     : 'Placeholder tiles (no tileset in public/tileset).';
   screen.onKey = (e) => {

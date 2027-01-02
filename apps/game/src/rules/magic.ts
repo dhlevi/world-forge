@@ -26,6 +26,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { an } from '../util';
 import { curseInfo, LIFTS, termsFault, termsWeight, WHEN_WORDS } from './cursing';
 import { TRAITS } from '../actors/data/traits';
 import { CANTRIPS } from './cantrips';
@@ -245,7 +246,7 @@ export function spellFault(sp: SpellData): string | null {
   if (m.kind === 'object') return `${m.name} is laid by imbuing, not cast`;
   if (m.kind === 'named' && !namedUse(sp)) return 'only a curse, a scrying and a calling go through a sigil';
   if (m.stage > 4) return `${m.name} comes with a later stage of magic`;
-  if (d.stage > 4) return `a ${d.name} spell comes with a later stage of magic`;
+  if (d.stage > 4) return `${an(d.name)} spell comes with a later stage of magic`;
   // A focus (Stage M6): one that serves the spell's effect and one of its elements, in a direction it has.
   if (sp.focus) {
     const fc = focus(sp.focus);

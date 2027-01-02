@@ -30,7 +30,7 @@ import type { Animal } from '../../world/fauna';
 import type { Resident } from '../../world/population';
 import type { TileAction } from '../field/fieldcraft';
 import type { PlaySession } from '../session';
-import { cap, cheb } from '../../util';
+import { an, cap, cheb } from '../../util';
 // The elementals are known by id (Stage M15), as a servant is looked up when the game is loaded.
 import '../../rules/elementals';
 
@@ -125,7 +125,7 @@ export class Servants {
     if (!sps) return null;
     const have = this.list.filter((r) => r.kind === 'golem').length;
     if (have >= this.maxGolems()) return `You cast ${sp.name}, but you cannot hold ${have ? 'another golem' : 'a golem'} to your will (Conjuration ${(have + 1) * 30}).`;
-    if (power < def.power) return `You cast ${sp.name}: the ${def.what} stirs, and settles again; a ${sps.name} wants a power of ${def.power}.`;
+    if (power < def.power) return `You cast ${sp.name}: the ${def.what} stirs, and settles again; ${an(sps.name)} wants a power of ${def.power}.`;
     let until = g.time + Math.max(600, lasts), anchor = '';
     if (sp.duration === 'lasting') {
       const spent = this.s.placed.spendAnchor();
@@ -140,7 +140,7 @@ export class Servants {
     const rec: ServantRec = { id: `sv${this.next++}#${g.time}`, species: sps.id, name: `the ${sps.name}`, kind: 'golem', until, wait: null, stuff: def.leaves };
     this.list.push(rec);
     this.place(rec, x, y);
-    return `You cast ${sp.name}: the ${def.what} heaves itself up into a ${sps.name}, and turns to you for its orders${until < 0 ? '' : ' for a time'}.${anchor}`;
+    return `You cast ${sp.name}: the ${def.what} heaves itself up into ${an(sps.name)}, and turns to you for its orders${until < 0 ? '' : ' for a time'}.${anchor}`;
   }
 
   /** Raises the dead lying on a tile. Returns the telling. */
@@ -547,7 +547,7 @@ export class Servants {
     }
     const seen: string[] = [];
     for (const r of this.s.people.all()) if (r.z === g.z && cheb(r, e.x, e.y) <= SCOUT_R) seen.push(`${r.p.given}${r.fight?.foe === 'player' ? ' (who means you harm)' : ''}, ${r.p.trade}`);
-    if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (!a.servant && !a.health?.dead && cheb(a, e.x, e.y) <= SCOUT_R) seen.push(`a ${a.s.name}`);
+    if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (!a.servant && !a.health?.dead && cheb(a, e.x, e.y) <= SCOUT_R) seen.push(`${an(a.s.name)}`);
     const things = [...new Set([...Array(SCOUT_R * 2 + 1).keys()].flatMap((dy) => [...Array(SCOUT_R * 2 + 1).keys()].flatMap((dx) => g.ground.at(e.x + dx - SCOUT_R, e.y + dy - SCOUT_R).map((i) => itemName(i)))))];
     return `${cap(rec.name)} comes back from scouting, and you know what it saw: ${seen.length ? seen.slice(0, 6).join('; ') : 'no one about'}${seen.length > 6 ? `, and ${seen.length - 6} more` : ''}${things.length ? `; lying there, ${things.slice(0, 4).join(', ')}${things.length > 4 ? ' and more' : ''}` : ''}.`;
   }

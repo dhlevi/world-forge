@@ -93,6 +93,8 @@ const SHUN = 200;
 
 /** How far (cells) either side of the straight way a route looks when mountains lie across it (some 25 km). */
 const WILD_PAD = 260;
+/** A way that stops short of where it was to go is worth setting out on only if it ends nearer by so many cells (2 km). */
+const NEARER = 20;
 
 /** How wild a cell is: 0 (a way over it, or lowland), 1 (mountain), 2 (high mountain). */
 export function wildness(c: TravelCell): 0 | 1 | 2 {
@@ -287,14 +289,13 @@ export class TravelGrid {
     }
     const f = legCells / d;
     const mx = Math.round(ax + (bx - ax) * f), my = Math.round(ay + (by - ay) * f);
-    // The nearest open cell to the leg's end, searched outward.
-    for (let r = 0; r <= 40; r++) {
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || this.cell(mx + dx, my + dy).blocked || (o.avoid ?? []).some((a) => this.within(a, mx + dx, my + dy))) continue;
-        const leg = this.route(ax, ay, mx + dx, my + dy, 250000, o);
-        if (leg) return { ...leg, partial: true };
-      }
-      if (r >= 2) r += 3;
+    // To the nearest open cell to the leg's end; or, where that cannot be come to (it is over the
+    // water), as near to it as the land goes. One search, not one for every cell about it: each may
+    // look over all the country (from a start by a strait, 1 January 2027: minutes of looking).
+    for (let r = 0; r <= 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || this.cell(mx + dx, my + dy).blocked || (o.avoid ?? []).some((a) => this.within(a, mx + dx, my + dy))) continue;
+      const leg = this.route(ax, ay, mx + dx, my + dy, 250000, o, true);
+      return leg ? { ...leg, partial: true } : null;
     }
     return null;
   }
@@ -345,9 +346,10 @@ export class TravelGrid {
   /**
    * The route from cell a to cell b by the options' choice (the quickest, by default): the cells in
    * order (without a), and the minutes it takes to walk. Searches at most `maxNodes` cells; null if
-   * there is no way within that.
+   * there is no way within that (with `near`: the way to the cell nearest b that was come to, if it is
+   * nearer b than a is).
    */
-  route(ax: number, ay: number, bx: number, by: number, maxNodes = 250000, o: RouteOptions = {}): { cells: [number, number][]; minutes: number } | null {
+  route(ax: number, ay: number, bx: number, by: number, maxNodes = 250000, o: RouteOptions = {}, near = false): { cells: [number, number][]; minutes: number } | null {
     if (this.cell(bx, by).blocked) return null;
     const span = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
     let pad = Math.max(24, Math.ceil(span * 0.35));
@@ -380,7 +382,8 @@ export class TravelGrid {
       // (Not one that the way begins or ends in: there is no going round that.)
     }).filter((a) => sq(ax + 0.5 - a.x) + sq(ay + 0.5 - a.y) >= a.r2 && sq(bx + 0.5 - a.x) + sq(by + 0.5 - a.y) >= a.r2 && a.x > x0 - 99 && a.y > y0 - 99 && a.x < x0 + w + 99 && a.y < y0 + h + 99);
     const heap = new MinHeap(4096);
-    const s = idx(ax, ay), t = idx(bx, by);
+    const s = idx(ax, ay);
+    let t = idx(bx, by), nearest = s, left = hEst(ax, ay) - best * NEARER;
     g[s] = 0;
     heap.push(s, hEst(ax, ay));
     let n = 0;
@@ -389,8 +392,12 @@ export class TravelGrid {
       if (closed[k]) continue;
       closed[k] = 1;
       if (k === t) break;
-      if (++n > maxNodes) return null;
+      if (++n > maxNodes) break;
       const x = x0 + (k % w), y = y0 + Math.floor(k / w);
+      if (near && hEst(x, y) < left) {
+        nearest = k;
+        left = hEst(x, y);
+      }
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = x + dx, ny = y + dy;
@@ -407,7 +414,10 @@ export class TravelGrid {
         heap.push(k2, ng + hEst(nx, ny));
       }
     }
-    if (!closed[t]) return null;
+    if (!closed[t]) {
+      if (nearest === s) return null;
+      t = nearest;
+    }
     const cells: [number, number][] = [];
     for (let k = t; k !== s; k = from[k]) cells.push([x0 + (k % w), y0 + Math.floor(k / w)]);
     cells.reverse();

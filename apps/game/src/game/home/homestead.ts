@@ -74,7 +74,6 @@ const CLEARABLE = new Set(['none', 'tall_grass', 'flowers', 'stones', 'stump', '
 const WHERE_KM = 5;
 
 export class Homesteads {
-  static readonly IDS_PREFIX = 'home:';
   list: Homestead[] = [];
   plans: BuildPlan[] = [];
 

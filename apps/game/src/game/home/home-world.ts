@@ -23,7 +23,7 @@ import { CALL_FAME, callGap, fameDay, fameMost, fameWord, MEN_AGAIN_D, MEN_D, NO
 import { GUARDED } from '../../rules/contracts';
 import { WALL } from '../../rules/village';
 import { HOME_R } from '../../rules/homestead';
-import { chebXY, DAY } from '../../util';
+import { an, chebXY, DAY } from '../../util';
 import type { Homeland } from '../../worker/requests';
 import type { EventKind } from '../events';
 import type { Homestead } from './homestead';
@@ -182,7 +182,7 @@ export class HomeWorld {
     if (beasts.length && r() < 0.35) {
       const b = beasts[Math.floor(r() * beasts.length)];
       s.stock.remove(b);
-      return this.tell(st, `Someone has been here while you were away: a ${s.stock.name(b)} of yours is gone, led off by night, by the tracks.`);
+      return this.tell(st, `Someone has been here while you were away: ${an(s.stock.name(b))} of yours is gone, led off by night, by the tracks.`);
     }
     g.ground.floor = null;
     try {

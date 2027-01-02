@@ -5,7 +5,7 @@
 import { DMath } from '@worldforge/core/dmath';
 
 // Words in a sentence, as the core has them.
-export { an, cap, listAnd, ordinalEnd } from '@worldforge/core/lang/text';
+export { an, cap, listAnd, ordinalEnd, spoken } from '@worldforge/core/lang/text';
 
 /** An hour and a day of the game's time (s). */
 export const HOUR = 3600, DAY = 86400;

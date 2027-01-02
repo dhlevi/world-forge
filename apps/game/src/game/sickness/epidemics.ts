@@ -535,25 +535,15 @@ export class Epidemics {
     return out.sort((a, b) => b.i - a.i).slice(0, 2).map((x) => x.text);
   }
 
-  /** The shares of a town sick (of all its outbreaks) and dead of them (for the markets: game/economy/markets.ts). */
-  sickIn(townId: string): { i: number; d: number } {
-    let i = 0, d = 0;
-    for (const [k, o] of this.outbreaks) if (k.startsWith(`${townId}|`)) {
-      i += o.i;
-      d += o.d ?? 0;
-    }
-    return { i, d: Math.min(0.9, d + this.lossIn(townId)) };
-  }
-
-  /**
-   * Every town with sickness in it or dead of it lately, as `sickIn` gives each (for the markets'
-   * prices of a day: reckoned at once rather than town by town).
-   */
   /** The illnesses going about a town (by their id), the worst first. */
   outbreaksIn(id: string): string[] {
     return [...this.outbreaks].filter(([k, o]) => k.slice(0, k.lastIndexOf('|')) === id && o.i > 0).sort((a, b) => b[1].i - a[1].i).map(([k]) => k.slice(k.lastIndexOf('|') + 1));
   }
 
+  /**
+   * Every town with sickness in it or dead of it lately: the shares of it sick (of all its outbreaks) and
+   * dead of them (for the markets' prices of a day: game/economy/markets.ts).
+   */
   sickTowns(): Map<string, { i: number; d: number }> {
     const out = new Map<string, { i: number; d: number }>();
     for (const [k, o] of this.outbreaks) {

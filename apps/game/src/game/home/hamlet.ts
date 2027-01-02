@@ -8,7 +8,7 @@ import { moneyText } from '../../actors/components/index';
 import { COMMONS, type CommonId } from '../../rules/home-world';
 import { HOME_R } from '../../rules/homestead';
 import { FLATTENED } from '../../rules/hauling';
-import { cap, chebXY, DAY } from '../../util';
+import { an, cap, chebXY, DAY } from '../../util';
 import type { HomeState } from './home-world';
 import type { Homestead } from './homestead';
 import type { PlaySession } from '../session';
@@ -96,7 +96,7 @@ export class Hamlet {
     this.s.player!.changed();
     const st = this.s.homeWorld.state(h);
     ((st.hamlet ??= {}).works ??= {})[id] = { x: at[0], y: at[1], done: Math.floor(this.g.time / DAY) + c.days };
-    return `You go round the doors, and by evening it is settled: a ${c.name}, and your ${moneyText(c.cost)} toward it. They pace out the place among them, and disagree about it, and will have it done in ${c.days} days or so.`;
+    return `You go round the doors, and by evening it is settled: ${an(c.name)}, and your ${moneyText(c.cost)} toward it. They pace out the place among them, and disagree about it, and will have it done in ${c.days} days or so.`;
   }
 
   /** Begun by the households themselves, out of their own box (game/home/village.ts): what it costs, or null for not enough in it or begun already. */

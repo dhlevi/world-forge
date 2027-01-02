@@ -19,7 +19,7 @@ import { Inventory } from '../../actors/items/inventory';
 import { makeItem } from '../../actors/items/item';
 import { BOTCHED, CAUGHT, QUIET } from '../../rules/service';
 import * as R from '../../rules/soldiering';
-import { cap, cheb, DAY, kmBetween } from '../../util';
+import { an, cap, cheb, DAY, kmBetween } from '../../util';
 import type { PlacedPerson, SitePlace } from '../../worker/protocol';
 import type { Resident } from '../../world/population';
 import { TERMS } from '../../rules/warband';
@@ -124,7 +124,7 @@ export class Soldiering {
       const tile = lay(e, k);
       if (!tile) continue;
       k.folk ??= this.garrisoned(a, tile);
-      if (first) g.say(`Tents in rows, and smoke, and a great many men with nothing to do: the camp of ${s.campaigns.name(a.realm)}, ${Math.round(a.men / 100) * 100 || 100} men under ${a.by}.`);
+      if (first) g.say(`Tents in rows, and smoke, and a great many men with nothing to do: the camp of ${s.campaigns.name(a.realm)}, ${(Math.round(a.men / 100) * 100 || 100).toLocaleString('en')} men under ${a.by}.`);
       // The marshal dead: another has his place, and a worse army.
       if (s.people.dead.has(this.marshalId(a))) {
         const ci = s.realms.realm(a.realm)?.culture ?? 0;
@@ -259,7 +259,7 @@ export class Soldiering {
     }
     const no = this.refused(a);
     if (v) return [...out, ...(v.kind === 'job' ? [] : [{ id: 'so:join', label: 'Is there a place for me here?', why: 'You are sworn elsewhere.' }])];
-    add('join', `I will take ${s.campaigns.name(a.realm)}'s coin. (Till winter; ${moneyWords(R.RANKS[this.begins()].pay)} a week, as a ${R.RANKS[this.begins()].name})`, no ?? (s.warband.own() ? 'You have a company of your own. Hire it out, or part with it.' : null));
+    add('join', `I will take ${s.campaigns.name(a.realm)}'s coin. (Till winter; ${moneyWords(R.RANKS[this.begins()].pay)} a week, as ${an(R.RANKS[this.begins()].name)})`, no ?? (s.warband.own() ? 'You have a company of your own. Hire it out, or part with it.' : null));
     for (const [i, h] of R.HIRE.entries()) add(`hire:${i}`, `I can be hired, for ${h.days} days. (${moneyWords(R.hirePay(this.skill(this.armsSkill()), h.more))} a week)`, no);
     if (s.warband.own()) for (const d of TERMS) add(`company:${d}`, `My company is for hire, for ${d} days. (${moneyWords(s.warband.price())} a week, for ${s.warband.own()!.men} men)`, no ?? s.warband.forHire());
     if (!told) add('job', 'Is there one thing you want done, and paid for?', no ?? (this.order() ? 'You have work of an army in hand.' : null));
@@ -335,7 +335,7 @@ export class Soldiering {
     const name = s.campaigns.name(a.realm);
     this.deed(a.realm, kind === 'season' ? 'took its coin' : 'fought for it, for pay', kind === 'season' ? 8 : 3);
     for (const e of s.realms.enemies(a.realm)) this.deed(e, `joined ${name} against it`, -12);
-    s.game.say(kind === 'season' ? `You are ${/^[aeiou]/.test(R.RANKS[rank].name) ? 'an' : 'a'} ${R.RANKS[rank].name} in the army of ${name}, for ${days} days: till the winter, or the peace. (Journal, The war.)` : `You are hired by ${name}, for ${days} days. (Journal, The war.)`);
+    s.game.say(kind === 'season' ? `You are ${an(R.RANKS[rank].name)} in the army of ${name}, for ${days} days: till the winter, or the peace. (Journal, The war.)` : `You are hired by ${name}, for ${days} days. (Journal, The war.)`);
     if (reports) return `That is your mark? It will do. ${a.by} has them, ${s.campaigns.doing(a)}. You have ${R.REPORT_D} days to come up with them, and it is no use saying you could not find them. There are ${Math.round(a.men / 100) * 100 || 100} of them.`;
     return rank >= 3 ? 'Your family is known here. You will eat with the officers, and I am sorry for that.' : rank ? 'You have done this before. Good. Then I need not tell you about the feet.' : kind === 'season' ? 'One to hold, one to spare, and keep your feet dry. Everything else you will be told. Loudly.' : 'You are paid to stand where you are put. If you run, you are not paid. It is simpler than being a soldier.';
   }
@@ -355,7 +355,7 @@ export class Soldiering {
     if (!a || this.s.desertion.wanted) return [];
     const why = this.refused(a) ?? (this.s.warband.own() ? 'You have a company of your own. Take it to the army\'s camp, and hire it out there.' : undefined), k = this.begins();
     return [
-      { id: 'muster:join', label: `Take the coin of ${this.s.campaigns.name(a.realm)}, till winter (${moneyWords(R.RANKS[k].pay)} a week, as a ${R.RANKS[k].name})`, why },
+      { id: 'muster:join', label: `Take the coin of ${this.s.campaigns.name(a.realm)}, till winter (${moneyWords(R.RANKS[k].pay)} a week, as ${an(R.RANKS[k].name)})`, why },
       ...R.HIRE.map((h, i) => ({ id: `muster:hire:${i}`, label: `Hire yourself to the army for ${h.days} days (${moneyWords(R.hirePay(this.skill(this.armsSkill()), h.more))} a week)`, why })),
     ];
   }
@@ -725,7 +725,7 @@ export class Soldiering {
       Object.assign(this.d.v!, { merit: R.RANKS[k].merit, regard: R.RANKS[k].regard });
       this.trial('camp');
       this.raised(k);
-      return `You are a ${R.RANKS[this.d.v!.rank].name} in the army of ${this.s.campaigns.name(a.realm)}, and in its camp.`;
+      return `You are ${an(R.RANKS[this.d.v!.rank].name)} in the army of ${this.s.campaigns.name(a.realm)}, and in its camp.`;
     }
     if (what === 'storm') {
       const t = this.s.markets.nearestTown(...this.s.travel.party()), b = this.army()?.siege ? this.army() : t && this.s.campaigns.besieger(t.id);

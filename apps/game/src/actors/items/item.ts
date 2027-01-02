@@ -2,6 +2,7 @@
  * Items as things in the world: one of a kind of item (actors/items/defs.ts), or a stack of
  * them, with its quality, who made it, its condition, the uses left, and where it is.
  */
+import { an } from '../../util';
 import { chartWorth, countCells, MAPS, type Chart } from './charts';
 import { STAGE_WORD, spoilStage } from './spoil';
 import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
@@ -220,7 +221,7 @@ export function itemName(it: Item, article = false): string {
   // A necklace with one stone hangs it as a pendant: "a gold necklace with a ruby pendant".
   const sn = it.set?.n ?? 1;
   const sw = it.set ? STUFF[it.set.stuff]?.word ?? it.set.stuff : '';
-  const setWords = !it.set ? '' : it.def === 'necklace' && sn === 1 ? ` with ${/^[aeiou]/i.test(sw) ? 'an' : 'a'} ${sw} pendant` : ` set with ${stoneWords(it.set.stuff, sn)}`;
+  const setWords = !it.set ? '' : it.def === 'necklace' && sn === 1 ? ` with ${an(sw)} pendant` : ` set with ${stoneWords(it.set.stuff, sn)}`;
   // A cut (or polished) stone of a kind: "a ruby", "3 rubies", "a pearl".
   const gemDefs = it.def === 'gem' && it.stuff ? STUFF[it.stuff] : undefined;
   const stone = gemDefs ? (it.qty > 1 ? gemDefs.plural ?? `${gemDefs.word}s` : /^pieces of /.test(gemDefs.plural ?? '') ? `piece of ${gemDefs.word}` : gemDefs.word) : '';
@@ -232,7 +233,7 @@ export function itemName(it: Item, article = false): string {
   const base = it.coat ? `${base0} (oiled with ${it.coat.name})` : base0;
   if (it.qty > 1) return `${it.qty} ${base}`;
   if (!article || d.plural === d.name) return base;
-  return `${/^[aeiou]/i.test(base) ? 'an' : 'a'} ${base}`;
+  return `${an(base)}`;
 }
 
 /** Its condition in words. */

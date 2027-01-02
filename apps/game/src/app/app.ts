@@ -5,7 +5,7 @@
  */
 import { background, onError } from './errors';
 import { reactive, shallowRef } from 'vue';
-import { type WorldSettings } from '@worldforge/core/settings';
+import { readSettingsQuery, type WorldSettings } from '@worldforge/core/settings';
 import { DEFAULT_CONTENT, type ContentOptions } from '../game/content';
 import { readWorldFile } from '@worldforge/core/export/worldfile';
 import { GENERATOR_VERSION, OLDEST_GEN } from '@worldforge/core/version';
@@ -59,6 +59,9 @@ export class GameApp {
   /** A new life in an old game's world (game/story/heritage.ts): that game, until the new one begins. */
   private heritage: SaveFile | null = null;
 
+  /** The game was opened from the atlas, with a world. */
+  private fromAtlas = false;
+
   constructor() {
     // Errors that escape show on the menus (the game's log shows them while playing).
     onError((msg) => {
@@ -77,7 +80,8 @@ export class GameApp {
       background(desktop.info().then((i) => (this.state.info = i)), 'the menus');
       background(readJson<Remembered>('settings.json', {}).then((r) => {
         this.state.remembered = r;
-        if (r.settings) this.state.settings = { ...this.state.settings, ...r.settings };
+        // (Not over a world the atlas has sent.)
+        if (r.settings && !this.fromAtlas) this.state.settings = { ...this.state.settings, ...r.settings };
       }), 'the menus');
       desktop.onMenu((what) => {
         const top = this.screens.top;
@@ -89,6 +93,7 @@ export class GameApp {
   }
 
   start(): void {
+    this.fromAtlas = typeof location !== 'undefined' && readSettingsQuery(this.state.settings, location.search);
     background(this.refreshSaves(), 'the menus');
     this.screens.start();
     // Mods first (they are local files, and quick): saves and characters may use their items.
@@ -96,7 +101,8 @@ export class GameApp {
       .catch((e: Error): ModReport => ({ loaded: [], errors: [`The mods could not be read: ${e.message}`] }))
       .then((r) => {
         this.state.mods = r;
-        this.screens.switchTo(new TitleScreen(this));
+        if (this.fromAtlas) this.atlasWorld();
+        else this.screens.switchTo(new TitleScreen(this));
       }), 'the menus');
   }
 
@@ -118,6 +124,20 @@ export class GameApp {
     this.state.note = '';
     this.state.viewCentre = null;
     this.screens.switchTo(new SetupScreen(this));
+  }
+
+  /** A world sent by the atlas ("Walk this world"), in the address as the atlas writes its own: `?seed=...#zoom/lat/lon`. */
+  private atlasWorld(): void {
+    const [, lat, lon] = location.hash.slice(1).split('/').map(Number);
+    this.newGame();
+    if (Number.isFinite(lat) && Number.isFinite(lon)) this.state.viewCentre = [lon, lat];
+    this.state.note = 'The world you had open in the atlas. You will begin near where you were looking.';
+    // Taken up: opening the page again comes to the title.
+    try {
+      history.replaceState(null, '', location.pathname);
+    } catch {
+      // An embedded page may not change its address; the world is taken up all the same.
+    }
   }
 
   showSaves(): void {

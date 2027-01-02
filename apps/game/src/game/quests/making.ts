@@ -11,7 +11,7 @@ import { SPECIES_BY_ID, monstersOf, type Species } from '@worldforge/core/local/
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { hideId } from '../../actors/items/defs';
 import type { Resident } from '../../world/population';
-import { cap } from '../../util';
+import { an, cap } from '../../util';
 import type { QuestsCtx } from './engine';
 import type { Infestation } from '../sickness/pests';
 import { whoOf, type Quest, type RoleRef } from './model';
@@ -493,8 +493,8 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
   const prey = roles.prey?.species ? SPECIES_BY_ID.get(roles.prey.species) : undefined;
   if (prey) {
     n2 = prey.size === 'small' ? 2 + Math.floor(rnd() * 2) : prey.size === 'large' ? 1 : 1 + Math.floor(rnd() * 2);
-    words.preyN = n2 === 1 ? `a ${prey.name}` : `${num(n2)} ${prey.plural}`;
-    words.troubled = n2 === 1 ? `A ${prey.name} has` : `${cap(prey.plural)} have`;
+    words.preyN = n2 === 1 ? `${an(prey.name)}` : `${num(n2)} ${prey.plural}`;
+    words.troubled = n2 === 1 ? `${cap(an(prey.name))} has` : `${cap(prey.plural)} have`;
     words.them = n2 === 1 ? 'it' : `${num(n2)} of them`;
     if (t.reward.perPrey) words.n = num(n2);
   }

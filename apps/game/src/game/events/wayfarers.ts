@@ -15,6 +15,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { an } from '../../util';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { Inventory } from '../../actors/items/inventory';
 import { TEMPLATE_BY_ID } from '../quests/templates';
@@ -150,7 +151,7 @@ export const PILGRIMS: EventKindDef = {
     const to = ev.s.markets.caravan(lon, lat, () => (e.seed % 997) / 997)?.to;
     e.tie = to ?? '';
     const r = ev.resident(lead.p.id);
-    say(`A company of pilgrims rests by the way ${r ? ev.dir(r) : ''}, staffs and bundles at their feet${to ? `, bound for the shrine at ${to}` : ''}, a ${lead.p.trade} among them.`);
+    say(`A company of pilgrims rests by the way ${r ? ev.dir(r) : ''}, staffs and bundles at their feet${to ? `, bound for the shrine at ${to}` : ''}, ${an(lead.p.trade)} among them.`);
     return true;
   },
   options(ev, e, x): QuestOption[] {

@@ -2,7 +2,7 @@
 
 How the code is laid out, which parts may use which, and where new work goes. The design of the
 game itself (what it should do and why) is in [design/](design/); this document is about the code
-that carries it out. The README describes what each feature does, and [backlog.md](backlog.md)
+that carries it out. [guide.md](guide.md) describes what each feature does, and [backlog.md](backlog.md)
 what is to be built or fixed next.
 
 ## The packages
@@ -14,7 +14,7 @@ The repository is four npm workspaces.
 | `@worldforge/core` | `packages/core` | The generator: the planet, its climate, peoples, realms, settlements and roads, town plans, the local map's chunks, the people of the plans, lore and names. Runs anywhere (browser, worker, Node) and has no DOM or Node types. Deterministic: the same seed always gives the same world, checked by its fingerprint. |
 | `@worldforge/atlas` | `apps/atlas` | The world viewer (MapLibre): the globe, the fantasy map, towns and buildings. |
 | `@worldforge/game` | `apps/game` | The game (Vue 3, PixiJS): character creation, the local and travel maps, the wanderer, the people and animals of the bubble. |
-| `@worldforge/desktop` | `apps/desktop` | The game in an Electron window, with saves on disk. |
+| `@worldforge/desktop` | `apps/desktop` | The atlas and the game in one Electron window, with a front page to choose between them and saves on disk. What it shows is the site that `tools/build-site.mjs` builds, which itch.io is given too. |
 
 The core never imports from an app. The apps import the core by its package name.
 
@@ -57,7 +57,7 @@ their variables are called, and passes over the very short. Before writing a hel
 | For | Where |
 |---|---|
 | One of a list, or by weights | `pick`, `weighted` (core `gen/rng.ts`); `pickOf` in the game |
-| A capital, a list in words, an article, 1st and 2nd | `cap`, `listAnd`, `an`, `ordinalEnd` (core `lang/text.ts`; the game takes them from `util.ts`) |
+| A capital, a list in words, an article, 1st and 2nd, a realm in a sentence | `cap`, `listAnd`, `an`, `ordinalEnd`, `spoken` (core `lang/text.ts`; the game takes them from `util.ts`) |
 | A day, an hour, a number in words, a clock's time | `DAY`, `HOUR`, `numWord`, `hhmm` (`util.ts`) |
 | Distances | `distKm` (the globe) and `flatKm` (near) in core `gen/grid.ts`; `kmBetween` in the game; tiles, `chebXY` |
 | The cell a place is in, and cells joined in pieces | `cellAt`, `components` (core `gen/grid.ts`) |
@@ -322,7 +322,7 @@ flat map of chosen ground, objects and heights with the wanderer placed. A new t
 4. If the save changes, add a migration step and a fixture.
 5. Add a test script, and run `npm run typecheck`, `npx eslint .` and `npm test`.
 6. Record what was built, with its decisions and numbers, in the design document, and add it to
-   the README.
+   the guide (guide.md).
 
 ## Writing
 
@@ -436,6 +436,42 @@ lines. `Game` takes 46 hooks set by the session. Over 1,000 lines: `game/magic/m
 8. The nine unused exports removed. (S.) **Done** (18 December 2026), with the calendar's unused
    air temperature.
 
+### Review of 1 January 2027
+
+After settlements, marriage, heirs and kingdoms (N67 to N71). Everything was read for layers, cycles,
+copies and dead code, and then, for the first time, played: the built atlas and game were driven in a
+browser (every screen opened, every trial of F8 run, over a thousand random keys and clicks), which
+found what the tests had not.
+
+**Sound:** no layer broken, no import cycle, no function written twice, no `any`, one suppressed lint rule
+(HTML that the game makes itself). No page error in all that play; the atlas's memory stays level.
+
+**Put right:**
+
+1. **A way over the water was looked for once for every cell about the far side** (`travel.ts`,
+   `routeToward`), each time over all the country: from a town by a strait the world answered nothing
+   else for minutes, and the travel map stayed empty. One search now, which settles for as near as the
+   land goes (`route`, `near`). Held by `route-test.ts`.
+2. **The line of where one is** told the way *to* the nearest town as the way one is *from* it.
+3. **The atlas's link from the game** had two question marks, so the atlas made another world.
+4. **Articles** (`an`): written out by hand in thirty places, and a plain "a" before a name in sixty more
+   ("a iron hold"). All by `an` now, which knows "a unicorn" and "an heir". A realm in a sentence is
+   `spoken`, in the core, for the atlas's texts too.
+5. Names offered twice at a character's making; a governor told of in the town its ruler sits in; snow
+   on the ground below it; the boxes to tick standing over their words.
+6. Dead code and styles removed; the packages with known faults brought up to date (Vite, Electron).
+
+**Worth doing next, when worked on:**
+
+- **`game/session.ts` is growing again** (1,800 lines; 1,440 in December). What is next to move out is
+  the sky and the light as they are shown (`applySky` and what it sets), and the start of a new game
+  (the knowledge applied, the scenario).
+- **The world's worker does one thing at a time,** in the order asked, so that anything slow holds up
+  the map. Tiles could go first, or to a worker of their own, as the atlas has.
+- The longest functions are still `buildCity` (1,550 lines) and `makeChunk` (860).
+- The game is one script of 4.7 MB. It loads quickly from a disk; on the web, the screens seldom
+  opened could be fetched when they are.
+
 ### Earlier reviews
 
 Reviewed on 7 December 2026, after the economy (E1 to E6), and again on 10 and 11 December 2026;
@@ -459,7 +495,7 @@ harvests in the worker, the tests side by side).
 - **Done 11 December 2026:** the economy's baseline under the determinism check; the deep's map on
   the one projection; the events as entries by kind; the deep, the people and the session split;
   the core's local map and town manager split.
-- The README describes features in long paragraphs; the code's layout is here.
+- The guide (guide.md) describes features in long paragraphs; the code's layout is here.
 
 ## Memory (24 December 2026; backlog N50)
 

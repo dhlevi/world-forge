@@ -11,7 +11,7 @@ import { ingredientOfItem, partsWords } from '../../rules/magic';
 import { Inventory } from '../../actors/items/inventory';
 import { defOf, itemName, makeItem, type Item } from '../../actors/items/item';
 import { GUIDE_PER } from '../../actors/checks';
-import { chebXY } from '../../util';
+import { an, chebXY } from '../../util';
 import { distKm } from '@worldforge/core/gen/grid';
 import type { Spellcasting } from './magic';
 import type { Animal } from '../../world/fauna';
@@ -372,7 +372,7 @@ export class CantripWorks {
     const [lon, lat] = this.s.travel.party();
     const km = distKm(lon, lat, p.lon, p.lat);
     const at = g.time + 3600 + (km / MESSAGE_KMD) * 86400;
-    const by = fam ? fam.name : `a ${wild!.s.name}`;
+    const by = fam ? fam.name : `${an(wild!.s.name)}`;
     this.messages.push({ key: p.key, name: p.name, town: p.siteName, at, by, from: [lon, lat], sent: g.time, to: [p.lon, p.lat] });
     if (fam) sv.sendAway(fam, at + (km / MESSAGE_KMD) * 86400);
     else this.s.fauna.remove(wild!, true);

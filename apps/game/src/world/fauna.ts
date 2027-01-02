@@ -40,7 +40,7 @@ import { Health, type HealthData } from '../actors/health';
 import type { Item } from '../actors/items/item';
 import { morale, type Stance } from '../rules/combat';
 import { fightOf, planOf, type NaturalBlow } from '../rules/beasts';
-import { cheb, chebXY } from '../util';
+import { cap, an, cheb, chebXY } from '../util';
 import { BeastFights, DIRS8, startled, facingOf, MAX_STEPS, MEAL_H } from './beast-fights';
 
 /** Within this many tiles of the wanderer, animals act. */
@@ -1116,7 +1116,7 @@ export function animalLines(a: Animal, now: number, sign?: string | null): strin
     : a.state === 'stalk' ? 'stalking something' : a.state === 'chase' ? 'giving chase' : a.state === 'threaten' ? 'facing you, hackles up'
     : a.state === 'attack' ? (a.fight?.intent === 'kill' ? 'attacking you' : 'fighting you') : a.state === 'lying' ? 'lying up'
     : a.perched ? 'perched in a tree' : a.alt > 0 ? 'flying' : a.state === 'drink' ? 'drinking' : now - a.noticed < 60 ? 'watching you' : s.diet === 'grazer' ? 'grazing' : s.diet === 'browser' ? 'browsing' : s.diet === 'seeds' ? 'pecking about' : 'nosing about';
-  const out = [`${/^[aeiou]/.test(s.name) ? 'An' : 'A'} ${s.name}, ${doing}.`];
+  const out = [`${cap(an(s.name))}, ${doing}.`];
   if (n > 1 && !a.own) out.push(`One of ${s.herd ? (s.fly ? 'a flock' : s.diet === 'predator' ? 'a pack' : 'a herd') : 'a group'} of ${n} ${s.plural}.`);
   if (s.home === 'kept' && !a.own) out.push('Someone\'s, by the look of it.');
   // Sick (game/sickness/zoonoses.ts): it shows.

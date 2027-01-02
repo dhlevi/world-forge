@@ -30,6 +30,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 .start .sub { color: var(--dim); margin: 6px 0 24px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .card label { display: flex; flex-direction: column; gap: 4px; color: var(--dim); }
+/* A box to tick stands before its words, not over them. */
+.card label:has(> input[type='checkbox'], > input[type='radio']) { flex-direction: row; align-items: center; gap: 8px; }
+.card label > input[type='checkbox'], .card label > input[type='radio'] { width: auto; flex: none; margin: 0; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .file { flex-direction: row !important; align-items: center; cursor: pointer; color: var(--text) !important; border: 1px dashed var(--line); border-radius: 6px; padding: 6px 10px; }
 .file input { display: none; }

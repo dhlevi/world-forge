@@ -26,6 +26,7 @@ async function loadFile(e: Event): Promise<void> {
 <template>
   <div class="start">
     <h2 class="screen-title">A new world</h2>
+    <p v-if="st.note" class="note">{{ st.note }}</p>
     <section class="card">
       <label>Seed
         <span class="row"><input v-model="st.settings.seed" class="grow" @keyup.enter="app.newWorld()" /><button @click="screen.randomSeed()">Random</button></span>
@@ -35,6 +36,7 @@ async function loadFile(e: Event): Promise<void> {
           <option :value="512">512 (quick)</option>
           <option :value="1024">1024</option>
           <option :value="2048">2048 (slow)</option>
+          <option v-if="st.settings.resolution === 4096" :value="4096">4096 (very slow)</option>
         </select>
       </label>
       <a href="#" class="more" @click.prevent="ui.showMore = !ui.showMore">{{ ui.showMore ? 'Fewer settings' : 'More settings' }}</a>

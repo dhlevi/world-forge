@@ -49,7 +49,7 @@ import {
 } from '../../rules/teaching';
 import type { SiteInfo, SitePlace } from '../../worker/protocol';
 import { FieldWork } from '../field/fieldwork';
-import { cap } from '../../util';
+import { an, cap } from '../../util';
 
 /** A thing a place teaches besides the skills: a part of magic, a taught recipe, a treatise for sale. */
 export interface Teachable {
@@ -286,7 +286,7 @@ export class Teaching extends FieldWork {
       if (!r || known.has(`water|${r.ins.map((i) => i.id).sort().join(',')}`)) continue;
       const price = this.fee(r.p.value * BREW_PRICE, p);
       const why = !pupil ? 'The witch teaches her brews only to one she has taken as a pupil.' : who === 'guild' && !COMMON_REMEDIES.includes(fx) && this.s.factions.hallRank(p) < 1 ? "The guild teaches its own brews only to its journeymen." : skill < BREW_SKILL ? `You must know a little of alchemy first (Alchemy ${BREW_SKILL}).` : money < price ? `It costs ${moneyText(price)}.` : null;
-      out.push({ key: `brew:${fx}`, kind: 'brew', label: `How to brew a ${r.p.name} (${r.ins.map((i) => INGREDIENT.get(i.id)?.name ?? i.id).join(' and ')}, in water)`, hours: BREW_HOURS, price, why });
+      out.push({ key: `brew:${fx}`, kind: 'brew', label: `How to brew ${an(r.p.name)} (${r.ins.map((i) => INGREDIENT.get(i.id)?.name ?? i.id).join(' and ')}, in water)`, hours: BREW_HOURS, price, why });
     }
     return out;
   }

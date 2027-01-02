@@ -75,7 +75,7 @@ export function readSettingsQuery(params: WorldSettings, search: string): boolea
   return found;
 }
 
-/** The query string for the settings. */
+/** The query string for the settings ("?seed=..."). */
 export function settingsQuery(p: WorldSettings): string {
   const q = new URLSearchParams();
   q.set('seed', p.seed);

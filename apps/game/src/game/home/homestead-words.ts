@@ -1,10 +1,7 @@
 /** The words of building on a homestead: materials, tools and skills (game/home/homestead.ts, game/home/home-pieces.ts). */
 import { itemDef } from '../../actors/items/defs';
 import { altsOf } from '../../rules/homestead';
-import { cap } from '../../util';
-
-/** "a log cabin", "an adze". */
-export const an = (s: string): string => `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`;
+import { an, cap } from '../../util';
 
 /** A material by its key, for so many: "logs", "bundles of reeds or bundles of dry grass". */
 export function materialName(key: string, n: number): string {

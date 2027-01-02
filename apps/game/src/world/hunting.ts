@@ -12,6 +12,7 @@
  * - **Butchery.** A carcass and a blade give the beast's yields (core local/fauna.ts): fewer with a
  *   poor Survival check, more with a fine one.
  */
+import { an } from '../util';
 import { SPECIES, SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import type { Actor } from '../actors/actor';
@@ -177,7 +178,7 @@ export function hasHideToTake(it: Item): boolean {
  */
 export function whyNoSkin(it: Item, inv: Inventory): string | null {
   if (it.skinned) return 'It is skinned already.';
-  if (!hasHideToTake(it)) return `There is no hide to take from ${speciesOfCarcass(it)?.name ? `a ${speciesOfCarcass(it)!.name}` : 'it'}: butcher it for what it gives.`;
+  if (!hasHideToTake(it)) return `There is no hide to take from ${speciesOfCarcass(it)?.name ? `${an(speciesOfCarcass(it)!.name)}` : 'it'}: butcher it for what it gives.`;
   const carried = new Set(inv.d.items.map((i) => i.def));
   return BRUSH_TOOLS.some(([id]) => carried.has(id)) ? null : 'You need a blade: a knife, a machete, an axe or a sword.';
 }

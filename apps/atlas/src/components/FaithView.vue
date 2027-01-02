@@ -13,7 +13,7 @@ import { faithHeads } from '@worldforge/core/lore/faith-heads';
 import { emblemSvg } from '@worldforge/core/lore/emblem';
 import { ringText, scriptOf, textSvg } from '@worldforge/core/lang/script';
 import { writable } from '@worldforge/core/lang/numbers';
-import { listAnd, cap } from '@worldforge/core/lang/text';
+import { an, listAnd, cap } from '@worldforge/core/lang/text';
 
 /**
  * The faith window: a faith of the world, its name in its own holy tongue, the peoples and
@@ -71,7 +71,7 @@ const prose = computed(() => {
   const fam = FAMILIES[x.langFamily];
   const origin = x.sects[0];
   const birth = x.missionary
-    ? `${cap(x.name)} is a ${x.kind}, founded by the prophet ${x.prophet} among the ${CULTURES[origin?.culture ?? 0]?.name} at ${origin?.originName} in ${yr(x.founded)}.`
+    ? `${cap(x.name)} is ${an(x.kind)}, founded by the prophet ${x.prophet} among the ${CULTURES[origin?.culture ?? 0]?.name} at ${origin?.originName} in ${yr(x.founded)}.`
     : `${cap(x.name)} is the ancient ${x.kind} of the ${fam && fam.members.length > 1 ? `${fam.name} peoples` : CULTURES[x.former[0] ?? x.cultures[0]]?.name ?? ''}, older than their memory; its holy words are in ${x.tongue}.`;
   const held = x.cultures.length ? `It is kept by the ${now}, about ${fmtPeople(people.value)} souls${realms.value.length ? ` in ${realms.value.length === 1 ? 'one realm' : `${realms.value.length} realms`}` : ''}.` : `None of its peoples keep it now; it lives on among a few holdouts in the remote places of its homeland.`;
   const lost = x.former.length ? ` The ${listAnd(x.former.map((k) => CULTURES[k].name))} once kept it, until they turned to ${listAnd([...new Set(x.former.map((k) => c.L.faiths.faiths[c.L.faiths.ofCulture[k]]?.name ?? ''))])}.` : '';

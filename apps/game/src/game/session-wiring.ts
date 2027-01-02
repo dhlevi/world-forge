@@ -25,7 +25,7 @@ import { fresh } from '../world/traps';
 import { swimChance, swimMods } from '../rules/crossing';
 import { folkSkills, callName, setFolkFangs, setFolkForm } from '../world/folk-fight';
 import { LOUD, readTracks, takesTracks } from '../world/senses';
-import { cap, chebXY } from '../util';
+import { an, cap, chebXY } from '../util';
 import type { PlaySession } from './session';
 
 /** How far each light held reaches (tiles). */
@@ -356,7 +356,7 @@ export function wireBubble(ps: PlaySession): void {
       ps.fights.carcass(s, x, y, seen ? `The ${s.name} sinks down and dies.` : null, undefined, lodged);
       // A dangerous beast or a monster brought down near the wanderer, in sight of people: a name as a fighter (game/law/reputation.ts).
       const size = s.monster ? 2 * (s.monster.tier ?? 1) + 1 : s.diet === 'predator' && (s.size === 'large' || s.size === 'huge') ? 2 : 0;
-      if (size && seen && chebXY(x, y, game.px, game.py) <= 3) ps.reputation.deed('warrior', size, ps.justice.seers(x, y, game.z).length, undefined, undefined, size >= 3 ? `killed a ${s.name}` : undefined);
+      if (size && seen && chebXY(x, y, game.px, game.py) <= 3) ps.reputation.deed('warrior', size, ps.justice.seers(x, y, game.z).length, undefined, undefined, size >= 3 ? `killed ${an(s.name)}` : undefined);
     };
     game.bloodOn = (x, y, z) => ps.people.tracks.bloodAt(x, y, z, game.time);
     game.focus = () => ps.focus.shown();

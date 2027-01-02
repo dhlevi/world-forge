@@ -45,7 +45,7 @@ import { poisonous } from '../../rules/oils';
 import { plantIngredientId } from '../../rules/alchemy';
 import type { SitePlace } from '../../worker/protocol';
 import type { PlaySession } from '../session';
-import { cap, chebXY } from '../../util';
+import { an, cap, chebXY } from '../../util';
 import { whyNotBegin } from '../../rules/teaching';
 import type { RepType } from '../../world/reputation';
 
@@ -413,7 +413,7 @@ export class Factions {
   promote(id: string): void {
     const r = this.book.earned(id, this.g.time), m = this.book.members.get(id);
     if (r === null || !m) return;
-    this.g.say(`You are made ${/^[aeiou]/.test(rankName(m.kind, r)) ? 'an' : 'a'} ${rankName(m.kind, r)} of ${m.name}.`);
+    this.g.say(`You are made ${an(rankName(m.kind, r))} of ${m.name}.`);
     // A warden of a hall's guild is known for the craft (Stage F3).
     const hall = Object.keys(HALLS).find((h) => id.startsWith(`guild:${h}@`));
     if (hall && r >= 3) {

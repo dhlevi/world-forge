@@ -40,7 +40,7 @@ import { Needs } from '../../actors/needs';
 import { GOODS } from '../../actors/data/goods';
 import type { MarketNode } from '../../worker/protocol';
 import { moneyWords } from '../quests/words';
-import { kmBetween } from '../../util';
+import { an, kmBetween } from '../../util';
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import type { ShipKind } from '../../rules/ship';
@@ -782,7 +782,7 @@ export class Voyages {
           : { kind, text: 'Riders come out of the trees on both sides of the road, masks over their faces: highwaymen. The drovers draw the wagons together.', options: [{ id: 'stand', label: 'Stand and fight beside the guards' }, { id: 'hide', label: 'Hide yourself and your purse in a wagon (Sneak)' }, { id: 'pay', label: 'Let the caravan master buy them off: pay your share' }] };
       case 'beasts': {
         const sp = this.beastFor(r);
-        const what = sp ? (sp.group[1] > 1 ? `a pack of ${sp.plural}` : `a ${sp.name}`) : 'beasts';
+        const what = sp ? (sp.group[1] > 1 ? `a pack of ${sp.plural}` : `${an(sp.name)}`) : 'beasts';
         return v.cls === 'crew'
           ? { kind, text: `The oxen bellow and pull at their traces: ${what} comes at the caravan out of the dusk.`, options: [{ id: 'stand', label: 'Stand and fight with the guards' }, { id: 'desert', label: 'Run, and leave the caravan to it' }] }
           : { kind, text: `The oxen bellow and pull at their traces: ${what} comes at the caravan out of the dusk.`, options: [{ id: 'stand', label: 'Stand and fight beside the guards' }, { id: 'wagon', label: 'Climb into a wagon and keep out of it' }] };

@@ -2,6 +2,7 @@
 /** The title: new game, continue, load, options, quit. */
 import { computed } from 'vue';
 import { desktop } from '../../desktop';
+import { ATLAS_HERE, ATLAS_URL } from '../../app/config';
 import type { TitleScreen } from '../menus';
 
 const props = defineProps<{ screen: TitleScreen }>();
@@ -10,6 +11,7 @@ const st = app.state;
 const gameDay = (t: number) => `day ${Math.floor(t / 86400) + 1}`;
 /** The latest save of a living wanderer (a dead one's game is over: Load game still lists it). */
 const living = computed(() => st.saves.find((s) => !s.dead) ?? null);
+const openAtlas = () => location.assign(ATLAS_URL);
 </script>
 
 <template>
@@ -24,6 +26,7 @@ const living = computed(() => st.saves.find((s) => !s.dead) ?? null);
         </button>
         <button :disabled="!st.saves.length" @click="app.showSaves()">Load game</button>
         <button disabled title="Not yet">Options</button>
+        <button v-if="ATLAS_HERE" title="Worlds to make and look over, as maps" @click="openAtlas">The atlas</button>
         <button v-if="desktop" @click="app.quit()">Quit</button>
       </nav>
       <p v-if="st.error" class="error">{{ st.error }}</p>

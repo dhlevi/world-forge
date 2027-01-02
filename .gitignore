@@ -5,3 +5,8 @@ backups/
 .DS_Store
 tuning/data/
 packages/core/tuning/data/
+Claude outputs/
+apps/desktop/renderer/
+apps/desktop/release/
+release/
+/builds/

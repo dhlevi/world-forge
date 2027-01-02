@@ -29,7 +29,7 @@ import { trackFor, tracksFor, type TrackCtx, type TrackDef, type TrackId } from 
 import { CARD, type FateCard, type Position } from '../data/cards';
 import { pickEvent, SCAR_PARTS, WOUND_ANY, WOUND_HOW, type TermEventKind } from './events';
 import type { Catalogue, CultureInfo, PersonName, RealmInfo, StartSite, WarInfo } from '../../worker/protocol';
-import { kmBetween, pickOf, an } from '../../util';
+import { kmBetween, pickOf, an, spoken } from '../../util';
 
 export interface CardDraw {
   position: Position;
@@ -627,7 +627,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   };
   bio.push({
     age: 0,
-    text: `Born in ${year - age}, in ${home.name}, ${an(home.tier)} of ${realmName}, to ${FAMILY_WORDS[standing.id]} of ${culture.people}${fallen ? ', fallen on hard times' : ''}: ${parentsText}.`,
+    text: `Born in ${year - age}, in ${home.name}, ${an(home.tier)} of ${spoken(realmName)}, to ${FAMILY_WORDS[standing.id]} of ${culture.people}${fallen ? ', fallen on hard times' : ''}: ${parentsText}.`,
   });
   if (siblings.length) bio.push({ age: 0, text: `You grew up with ${siblings.length === 1 ? 'one' : siblings.length} ${siblings.length === 1 ? (siblings[0].female ? 'sister' : 'brother') : 'brothers and sisters'}.` });
   if (streets) bio.push({ age: 7, text: `There was as much ${streets} as ${culture.name} in the streets you played in, and you have some of it still.` });

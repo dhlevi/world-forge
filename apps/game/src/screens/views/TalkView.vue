@@ -46,7 +46,6 @@ header button { flex: none; white-space: nowrap; }
 .said { flex: 1; min-height: 120px; max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
 .said p { margin: 3px 0; }
 .said .you { color: var(--dim); }
-.said .note { color: var(--dim); font-style: italic; }
 .opts { display: flex; flex-direction: column; gap: 3px; }
 .opts button { text-align: left; }
 .opts .why { color: var(--dim); font-size: 0.9em; }

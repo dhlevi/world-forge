@@ -8,7 +8,7 @@ import { check, DC } from '../../actors/checks';
 import { Skills } from '../../actors/components';
 import { Inventory } from '../../actors/items/inventory';
 import { healthOf } from '../../world/folk-fight';
-import { listAnd } from '../../util';
+import { an, listAnd } from '../../util';
 import { GOOD, GOODS } from '../../actors/data/goods';
 import { TEMPLATE_BY_ID } from '../quests/templates';
 import { moneyWords, type RoleRef } from '../quests';
@@ -108,7 +108,7 @@ export const WOLFBOY: EventKindDef = {
       const x = e.people[0], r = makesFor(ev, e);
       if (!e.done && near(r)) {
         e.done = 'asked';
-        g.say(`"There is a ${beastName(ev, e)} at our flock, over the hill! Please, will you help us?" (Talk to ${x.p.given}.)`);
+        g.say(`"There is ${an(beastName(ev, e))} at our flock, over the hill! Please, will you help us?" (Talk to ${x.p.given}.)`);
         x.p.plan[0].at = x.p.home;
       }
       return;

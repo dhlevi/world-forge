@@ -49,22 +49,23 @@ export const JUNGLE: TemplateBundle = {
     demonym: ['ec', 'an', 'ian'],
     seeds: { place: 'tlan', water: 'atl', mountain: 'tepetl', house: 'calli', serpent: 'coatl', flower: 'xochitl', stone: 'tetl', city: 'tlan', hill: 'tepec' },
   },
+  // All invented, in the sounds of the lists' language: no ruler or god of history is among them.
   given: [
     [
-      'Itzcoatl', 'Kinich', 'Yaxun', 'Chak', 'Balam', 'Tepeu', 'Xocoyotl', 'Ahuitzotl', 'Kukul', 'Yuknoom',
-      'Pakal', 'Huemac', 'Cuauhtli', 'Tizoc', 'Xiuhtecatl', 'Ixtli', 'Kan', 'Ozomatli', 'Uxmal', 'Tlaloc',
-      'Cuitlahuac', 'Moctezuma', 'Maxtla', 'Nezahualcoyotl', 'Nezahualpilli', 'Totoquihuaztli', 'Chimalpopoca', 'Acamapichtli', 'Huitzilihuitl', 'Axayacatl',
-      'Kak Tiliw', 'Siyaj K\'ak', 'Bird Jaguar', 'Shield Jaguar', 'Hasaw Chan', 'Yax Ehb', 'Spearthrower Owl', 'Smoke Imix', 'Fire Is Born', 'Sun K\'inich'
+      'Itzcuani', 'Kintal', 'Yaxche', 'Chakan', 'Balam', 'Tepolin', 'Xocoyotl', 'Atzotl', 'Kutzal', 'Yulkan',
+      'Pakte', 'Huexoc', 'Cuauhtli', 'Tizquin', 'Xiuhtecatl', 'Ixtli', 'Kan', 'Ozomatli', 'Uxlan', 'Tlalmeya',
+      'Cuixoatl', 'Mocelotl', 'Maxoch', 'Nenecoyotl', 'Nextepilli', 'Totolquen', 'Chimaltzin', 'Acamilpa', 'Huitzilcue', 'Axolin',
+      'Kaktun', 'Siyabal', 'Heron-at-Noon', 'Jade Ocelot', 'Hasalte', 'Yaxnal', 'Owl-over-Maize', 'Smoke Lily', 'First Ember', 'Nine Macaws'
     ],
     [
-      'Ixchel', 'Xochitl', 'Ixtab', 'Citlali', 'Itzel', 'Yaretzi', 'Nicte', 'Sac', 'Zazil', 'Atziri',
-      'Tonantzin', 'Xiadani', 'Ameyali', 'Coatl', 'Malinalli', 'Necahual', 'Quetzalli', 'Yolotli', 'Lady Six Sky', 'Lady Xoc',
-      'Lady K\'abel', 'Lady Mutal', 'Lady B\'alaj', 'Lady Wak', 'Lady Yohl', 'Lady Chak', 'Lady Zutuil', 'Atotoztli', 'Tecuichpo', 'Cihuacoatl',
-      'Coatlicue', 'Chalmecacihuatl', 'Chantico', 'Mayahuel', 'Tlazolteotl', 'Huihtaca', 'Iztaccihuatl', 'Matlalcueye', 'Chalchiuhtlicue', 'Xilonen'
+      'Ixmeya', 'Xochitl', 'Ixnali', 'Citlali', 'Itzel', 'Yaretzi', 'Nicte', 'Sac', 'Zazil', 'Atziri',
+      'Tonalxo', 'Xiadani', 'Ameyali', 'Coatl', 'Malixoch', 'Necahual', 'Quetzalli', 'Yolotli', 'Lady Three Rains', 'Lady Xanil',
+      'Lady Kabnal', 'Lady Muyal', 'Lady Balche', 'Lady Waxte', 'Lady Yolnic', 'Lady Chakte', 'Lady Zutzil', 'Atolxo', 'Tecuitzal', 'Cihuaxoc',
+      'Coaxali', 'Chalmeya', 'Chantlali', 'Mayatli', 'Tlazomal', 'Huitzalli', 'Iztaxoch', 'Matlalin', 'Chalchitzal', 'Xilomalli'
     ],
   ],
   house: 'the {R} lineage',
-  epithets: ['the Smoking Shield', 'Jaguar Paw', 'Flint Sky', 'the Obsidian Serpent'],
+  epithets: ['the Ember Shield', 'Jaguar Shadow', 'Flint Rain', 'the Obsidian Serpent'],
   ethos: { spiritual: 3, bellicose: 2 },
   affinity: { stargazers: 0.8 },
   architecture: 'stepped pyramids, plazas and plastered palaces',

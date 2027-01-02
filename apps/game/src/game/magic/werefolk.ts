@@ -24,7 +24,7 @@ import { Health } from '../../actors/health';
 import { callName } from '../../world/folk-fight';
 import type { Item } from '../../actors/items/item';
 import { CONTROL_TRY_S, controlChance, FRENZY_R, fullMoon, INFECT, kindFor, MASTERY_STEP, SILVER_SEV, WERE, WERE_ONE, type WereKind } from '../../rules/lycanthropy';
-import { cap, chebXY } from '../../util';
+import { an, cap, chebXY } from '../../util';
 import type { Resident } from '../../world/population';
 import type { Spellcasting } from './magic';
 import type { PlaySession } from '../session';
@@ -169,7 +169,7 @@ export class Werefolk {
       const visible = g.isVisible(r.x, r.y);
       if (sees && visible && !this.shown.has(r.p.id)) {
         this.shown.add(r.p.id);
-        g.say(`Your true sight shows the beast inside ${r.p.given}: a ${WERE[k].name}.`);
+        g.say(`Your true sight shows the beast inside ${r.p.given}: ${an(WERE[k].name)}.`);
       }
       const mind = this.minds.get(r.p.id);
       if (!this.changed(r)) {
@@ -186,7 +186,7 @@ export class Werefolk {
         this.minds.set(r.p.id, { frenzy, nextTry: now + CONTROL_TRY_S });
         // Seen by the folk changing: known by face for a were from now on.
         if (this.s.justice.witnesses(r).length) this.s.magic.sightings.out(r, 'were', 'changes into a beast before their eyes');
-        if (visible) g.say(`${cap(r.p.given)} throws back their head under the full moon, and becomes a ${this.beastOf(r)?.name ?? 'beast'}${frenzy ? ', wild-eyed and slavering' : ', and slinks away'}!`, undefined, frenzy ? 'hurt' : undefined);
+        if (visible) g.say(`${cap(r.p.given)} throws back their head under the full moon, and becomes ${an(this.beastOf(r)?.name ?? 'beast')}${frenzy ? ', wild-eyed and slavering' : ', and slinks away'}!`, undefined, frenzy ? 'hurt' : undefined);
         if (!frenzy) continue;
       } else if (!mind.frenzy) continue;
       else if (now >= mind.nextTry) {

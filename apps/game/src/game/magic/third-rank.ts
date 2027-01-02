@@ -67,8 +67,8 @@ export const FLICKER = 1 / 3, FLIGHT_S = 600, FLIGHT_PER = 300;
 export const DAY_R = 8, BOLT_S = 6, STORM_K = 1.5;
 /** An unseen foe is struck at so much the harder, and strikes so much the easier. */
 export const UNSEEN_STRIKE = -30, UNSEEN_DEFEND = -15;
-/** A hallucinating one's blow goes to nothing so often; a missile through a wall of wind is turned aside so often. */
-export const HALLUCINATE = 0.5, WIND_TURNS = 0.75;
+/** A hallucinating one's blow goes to nothing so often. */
+export const HALLUCINATE = 0.5;
 /** What a Breaking Note breaks, and what it leaves (null: nothing); a statue and a lock want this power. */
 const BRITTLE: Record<string, string | null> = { window: null, urn: null, crate: null, barrel: null, ice_wall: null, snow_bridge: null, crystal: null };
 const STRONG: Record<string, string> = { statue: 'rubble', door_locked: 'door' };

@@ -338,9 +338,6 @@ function onMother(e: Event): void {
 .cc-pick.on { border-color: var(--accent); }
 .cc-about { border-left: 3px solid var(--line); padding-left: 10px; }
 .cc-about p { margin: 4px 0; }
-.cc-list { display: flex; flex-direction: column; gap: 4px; }
-.cc-radio { flex-direction: row !important; align-items: center; gap: 8px !important; color: var(--text) !important; padding: 4px 6px; border-radius: 6px; }
-.cc-radio.on { background: #2b2618; }
 .cc-ties { margin: 0; padding-left: 18px; }
 .cc-spread { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .cc-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 4px; background: var(--panel); }

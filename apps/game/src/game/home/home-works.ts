@@ -34,7 +34,7 @@ import { BREWED, BREWS, SAP_DAY, SAP_MOST, sapRuns, soured, vatDay, type Vat } f
 import { altsOf, BUILDINGS, HOME_R, skillPace } from '../../rules/homestead';
 import type { FieldDay } from '../../rules/farming';
 import { FLATTENED } from '../../rules/hauling';
-import { cap, chebXY } from '../../util';
+import { an, cap, chebXY } from '../../util';
 import type { TileAction } from '../field/fieldcraft';
 import { FieldWork } from '../field/fieldwork';
 import type { Homestead } from './homestead';
@@ -185,7 +185,7 @@ export class HomeWorks extends FieldWork {
     if (why) return why;
     const g = this.g, k = WORKS[kind], slow = kind === 'hive' || kind === 'tap' || k.stone ? 1 : WOODWORK.find(([id]) => this.count(id))![1];
     const pace = kind === 'hive' || kind === 'tap' ? 1 : skillPace(this.s.player?.get(Skills)?.effective(k.stone ? 'masonry' : 'carpentry') ?? 0);
-    if (!(await this.spend(Math.round((k.hours * 3600 * slow) / pace), `Setting up a ${k.name}`, `works:${kind}:${x},${y}`))) return '';
+    if (!(await this.spend(Math.round((k.hours * 3600 * slow) / pace), `Setting up ${an(k.name)}`, `works:${kind}:${x},${y}`))) return '';
     const late = this.whyNot(kind, x, y);
     if (late) return late;
     let last: string | null = null;
@@ -233,7 +233,7 @@ export class HomeWorks extends FieldWork {
       return `A manger, ${n ? 'with feed in it' : 'empty'}. (Put feed in it as in a chest: the inventory, beside it.)`;
     }
     if (w.kind === 'trough') return `A water trough, ${(w.water ?? 0) < 0.3 ? 'dry' : (w.water ?? 0) < TROUGH_MOST * 0.6 ? 'part full' : 'full'}.`;
-    if (w.kind === 'henhouse') return `A henhouse. ${w.brood ? `A ${STOCK[w.brood.kind].f} sits tight on her eggs: ${Math.max(1, w.brood.due - this.today())} more days. ` : ''}${this.eggs(w) ? `There are ${this.eggs(w)} eggs in the nests.` : 'There are no eggs in the nests.'}`;
+    if (w.kind === 'henhouse') return `A henhouse. ${w.brood ? `${cap(an(STOCK[w.brood.kind].f))} sits tight on her eggs: ${Math.max(1, w.brood.due - this.today())} more days. ` : ''}${this.eggs(w) ? `There are ${this.eggs(w)} eggs in the nests.` : 'There are no eggs in the nests.'}`;
     if (w.kind === 'tap') return `A tap in the tree, ${(w.sap ?? 0) < 1 ? 'its bucket empty' : (w.sap ?? 0) > SAP_MOST - 1 ? 'its bucket brimming with sap' : `some ${Math.floor(w.sap ?? 0)} jugs of sap in its bucket`}.`;
     if (w.kind === 'vat') return this.vatWords(w.vat);
     if (WORKS[w.kind].bench) return `Your ${WORKS[w.kind].name}. What can be made at it is in the crafting window, beside it.`;
@@ -247,7 +247,7 @@ export class HomeWorks extends FieldWork {
     if (!w) return null;
     if (w.kind === 'tap') return `a tree tapped for its sap${(w.sap ?? 0) >= 1 ? `, ${Math.floor(w.sap ?? 0)} jugs in the bucket` : ''}`;
     if (w.kind === 'vat') return `a vat${w.vat ? ` of ${BREWS[w.vat.brew].name}${w.vat.at >= 1 ? ', ready' : ', working'}` : ', empty'}`;
-    return w.kind === 'hive' ? (w.bees ? 'a hive of bees' : 'an empty skep') : w.kind === 'trough' ? `a water trough${(w.water ?? 0) < 0.3 ? ', dry' : ''}` : `a ${WORKS[w.kind].name}`;
+    return w.kind === 'hive' ? (w.bees ? 'a hive of bees' : 'an empty skep') : w.kind === 'trough' ? `a water trough${(w.water ?? 0) < 0.3 ? ', dry' : ''}` : `${an(WORKS[w.kind].name)}`;
   }
 
   private today(): number {

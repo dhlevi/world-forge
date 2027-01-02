@@ -71,7 +71,7 @@ function tradeWords(r: Resident): string {
 
 /** A resident's name as the wanderer knows it: their own once told, else what they seem ("An old woman"). */
 export function shownName(r: Resident, pop: Population): string {
-  return pop.opinions.has(r.p.id, 'name') ? r.p.name : cap(seemName(r).replace(/^the /, /^[aeiou]/.test(seemName(r).slice(4)) ? 'an ' : 'a '));
+  return pop.opinions.has(r.p.id, 'name') ? r.p.name : cap(seemName(r).replace(/^the (.*)$/, (_, w: string) => an(w)));
 }
 
 /** What the wanderer sees of a resident at a glance: who they are (as far as told), what they are about, and (if met) how they stand toward the wanderer. */
@@ -80,13 +80,19 @@ export function residentLines(r: Resident, pop: Population, t: number): string[]
   const out = [`${shownName(r, pop)}${trade ? `, ${trade}` : ''}.`];
   const form = folkForm(r);
   out.push(form ? form.art : `One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`);
-  const doing = doingWords(r);
+  const doing = doingOf(r);
   if (doing) out.push(doing);
   // What shows of their hurts at a glance (a lost arm, a limp).
   const hurt = r.actor.get(Health)?.shows(2) ?? [];
   if (hurt.length) out.push(`${hurt.join('; ')}.`);
   if (pop.opinions.knows(r.p.id, 'self')) out.push(`You have met; ${r.p.female ? 'she' : 'he'} is ${opinionWords(pop.opinions.of(r.p.id, t))}.`);
   return out;
+}
+
+/** What they are about; but those of the fair folk's courts have no work to go to, whatever their day is made of. */
+function doingOf(r: Resident): string | null {
+  const idle = !r.fight && !r.plight && Object.values(COURTS).some((c) => c.name === r.p.household);
+  return idle ? null : doingWords(r);
 }
 
 /** The portrait of one of another shape than men (game/draw/portrait-others.ts), as they are now. */
@@ -103,11 +109,11 @@ function portraitOfOther(r: Resident, form: string): PortraitSpec | null {
 export function residentCard(r: Resident, pop: Population, t: number, drawn: { looks: string[]; toward: string[] } = { looks: [], toward: [] }): PersonCard {
   // One of another shape than a man's, for good or (with no portrait) for a while.
   const form = folkForm(r);
-  if (form) return { name: shownName(r, pop), portrait: portraitOfOther(r, form.id), lines: [form.art, doingWords(r) ?? ''].filter(Boolean), sections: form.monster ? [{ label: 'What is said of them', lines: [form.monster.lore] }] : [] };
+  if (form) return { name: shownName(r, pop), portrait: portraitOfOther(r, form.id), lines: [form.art, doingOf(r) ?? ''].filter(Boolean), sections: form.monster ? [{ label: 'What is said of them', lines: [form.monster.lore] }] : [] };
   const p = r.p, met = pop.opinions.knows(p.id, 'self'), body = r.actor.get(Body), told = (w: Told) => pop.opinions.has(p.id, w);
   const trade = told('trade') ? tradeWords(r) : '';
   const lines = [...(trade ? [`${cap(trade)}.`] : []), `One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`];
-  const doing = doingWords(r);
+  const doing = doingOf(r);
   if (doing) lines.push(doing);
   const sections: PersonCard['sections'] = [];
   const looks = [looksLine(p.look.hairStyle, p.look.beard, p.female || p.age < 16, p.age >= 16 && body ? BUILD[body.type.id] : undefined)];

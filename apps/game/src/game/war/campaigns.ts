@@ -11,7 +11,7 @@
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { personName } from '@worldforge/core/lore/names';
 import type { MarketNode, RealmNode } from '../../worker/protocol';
-import { cap, DAY, kmBetween, listAnd } from '../../util';
+import { an, cap, DAY, kmBetween, listAnd, spoken } from '../../util';
 import { startDay } from '../weather/calendar';
 import { RAISED } from '../../rules/realm';
 import * as W from '../../rules/war';
@@ -126,7 +126,7 @@ export class Campaigns {
     return this.s.markets.at(id);
   }
   name(realm: number): string {
-    return W.spoken(this.s.realms.realm(realm)?.name ?? 'a realm');
+    return spoken(this.s.realms.realm(realm)?.name ?? 'a realm');
   }
   private rnd(key: string): number {
     return (hashString(`${this.s.o.settings.seed}#campaign#${key}`) % 1e6) / 1e6;
@@ -544,7 +544,7 @@ export class Campaigns {
     if (r) r.people = m.pop * 30;
     this.d.crown = b.id;
     this.hold(m, b.id, day);
-    this.tell(day, m, `There is a ${name}, since yesterday. Nobody has heard of it, and it has a flag.`, true);
+    this.tell(day, m, `There is ${an(name)}, since yesterday. Nobody has heard of it, and it has a flag.`, true);
     if (!this.townsOf(from).length) this.ends(from, b.id, day, m);
     else this.s.realms.war(from, b.id, `the war of ${m.name}`);
     return b.id;
@@ -837,7 +837,7 @@ export class Campaigns {
       this.onRaid(m);
       this.s.markets.stir();
     }
-    if (what === 'siege') return `${this.strength(a)} of ${this.name(foe)} are before ${m.name}.`;
+    if (what === 'siege') return `${cap(this.strength(a))} of ${this.name(foe)} are before ${m.name}.`;
     this.falls(a, m, day, what === 'sack', 'stormed');
     return `${m.name} has fallen.`;
   }

@@ -669,7 +669,7 @@ export class Strife {
       if (told && g.time - this.reportToldAt > 60) {
         this.reportToldAt = g.time;
         this.pop.onBubble(b, 'There! Over there!');
-        this.onSee(`"There! Over there!" ${callName(b, this.pop.opinions)} cries, pointing you out to the watch.`, b);
+        this.onSee(`"There! Over there!" ${callName(b, this.pop.opinions)} cries, pointing you out.`, b);
       }
       return;
     }

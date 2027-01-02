@@ -692,7 +692,7 @@ export class Deep {
       if (near.length) queueMicrotask(() => this.learnSides(near, 'told', n.city!.name));
     }
     if (first && n) {
-      const city = n.city ? ` Here stands ${n.city.name}, a ${n.city.kind} of the ${n.city.people}${n.realm ? `, of ${n.realm}` : ''}.` : '';
+      const city = n.city ? ` Here stands ${n.city.name}, ${an(n.city.kind)} of the ${n.city.people}${n.realm ? `, of ${n.realm}` : ''}.` : '';
       this.s.game.say(`You come into ${n.name}, ${an(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep.${city}${n.horror ? ' The deep folk will not come here: they say a horror lairs in this place.' : ''}${seaWords(n.sea)}${ruinWords(n.ruin)}`);
     }
   }

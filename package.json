@@ -15,6 +15,8 @@
     "dev:desktop": "npm run dev -w @worldforge/desktop",
     "build": "npm run typecheck && npm run build -w @worldforge/atlas",
     "build:game": "npm run typecheck -w @worldforge/game && npm run build -w @worldforge/game",
+    "build:site": "node tools/build-site.mjs",
+    "build:itch": "node tools/build-site.mjs --zip",
     "pack:desktop": "npm run pack -w @worldforge/desktop",
     "dist:desktop": "npm run dist -w @worldforge/desktop",
     "typecheck": "npm run typecheck -w @worldforge/core && npm run typecheck -w @worldforge/atlas && npm run typecheck -w @worldforge/game && npm run typecheck -w @worldforge/desktop && node tools/check-cycles.mjs && node tools/check-copies.mjs",
@@ -32,6 +34,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
+    "fflate": "^0.8.3",
     "eslint": "^9.39.5",
     "eslint-plugin-vue": "^10.12.1",
     "globals": "^16.5.0",

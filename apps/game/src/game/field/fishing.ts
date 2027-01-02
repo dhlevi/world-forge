@@ -3,6 +3,7 @@
  * fishing with a rod or a spear for a chosen time, setting and lifting lines and nets, gutting the
  * catch, digging for worms, and sharpening a pole into a fish spear.
  */
+import { an } from '../../util';
 import { inTheDeep } from '../camping/camp';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
@@ -208,7 +209,7 @@ export class Fishing extends FieldWork {
   }
 
   private list(items: Item[]): string {
-    const names = items.map((i) => `a ${itemName(i)}${i.kg ? ` (${i.kg} kg)` : ''}`);
+    const names = items.map((i) => `${an(itemName(i))}${i.kg ? ` (${i.kg} kg)` : ''}`);
     return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   }
 
@@ -258,7 +259,7 @@ export class Fishing extends FieldWork {
           const it = fishItem(f, kg);
           caught.push(it);
           this.stow([it]);
-          this.s.say(`${gear === 'spear' ? 'You spear' : 'You land'} a ${f.name} (${kg} kg).`);
+          this.s.say(`${gear === 'spear' ? 'You spear' : 'You land'} ${an(f.name)} (${kg} kg).`);
           if (span === 'one') return false;
         } else {
           lost++;

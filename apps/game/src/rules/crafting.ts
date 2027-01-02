@@ -19,6 +19,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { an } from '../util';
 import type { Actor } from '../actors/actor';
 import { chanceFor, check, type Grade, type Mod } from '../actors/checks';
 import { Identity, Skills } from '../actors/components';
@@ -258,7 +259,7 @@ const fits = (n: Need, it: Item): boolean => ids(n).includes(it.def) && (!n.stuf
 function counted(id: string, q: number): string {
   const d = ITEM.get(id)!;
   if (q > 1) return `${q} ${d.plural ?? `${d.name}s`}`;
-  return d.plural === d.name ? d.name : `${/^[aeiou]/i.test(d.name) ? 'an' : 'a'} ${d.name}`;
+  return d.plural === d.name ? d.name : `${an(d.name)}`;
 }
 
 /** An input said ("2 planks", "a staff or a pole"). */

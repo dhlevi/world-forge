@@ -275,7 +275,7 @@ export class Battles {
     }
     const w = B.WAYS[id], g = check(p, this.skill(w.skill), { difficulty: w.dc, now: this.now }).grade;
     b.done.push(id);
-    b.log.push(this.words(g === 'fine' || g === 'success' ? w.good : g === 'near' ? `${w.good.split('. ')[0]}. It is not enough, but it is something.` : w.ill));
+    b.log.push(this.words(g === 'fine' || g === 'success' ? w.good : g === 'near' ? `${w.good.split('. ')[0].replace(/\.$/, '')}. It is not enough, but it is something.` : w.ill));
     this.adds(B.WENT[g], w.weight, w.merit * B.EARNED[g]);
     this.wound(w.risk, g);
     if (s.state.dead) return;

@@ -65,7 +65,7 @@ import { TOPICS, type TopicId } from './topics';
 import type { SitePlace } from '../../worker/protocol';
 import { CARES, caresBy } from '../../rules/party-mind';
 import { valuesOf } from '../../rules/values';
-import { bearing, cap, compassWord } from '../../util';
+import { an, bearing, cap, compassWord } from '../../util';
 import { hashString } from '@worldforge/core/gen/rng';
 import { shownName } from './person-card';
 import { isGuarded, NAME_REFUSED, TRADE_REFUSED } from '../../world/guarded';
@@ -804,7 +804,7 @@ export class Conversation {
       return;
     }
     if (!this.s.people.opinions.has(p.id, 'name')) this.introduce();
-    const trade = p.trade === 'child' ? '' : p.trade === 'retired' ? 'I am past working now.' : p.trade === 'helps at home' ? 'I keep the house.' : `I am ${/^[aeiou]/.test(p.trade) ? 'an' : 'a'} ${p.trade}${p.homeName ? `, at ${p.homeName}` : ''}.`;
+    const trade = p.trade === 'child' ? '' : p.trade === 'retired' ? 'I am past working now.' : p.trade === 'helps at home' ? 'I keep the house.' : `I am ${an(p.trade)}${p.homeName ? `, at ${p.homeName}` : ''}.`;
     if (v < 12) {
       if (trade) this.say(`${trade} ${this.oneOf(NO_MORE)}`);
       else this.say('There is not much to tell.');

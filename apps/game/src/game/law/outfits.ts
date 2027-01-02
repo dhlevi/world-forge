@@ -31,7 +31,7 @@ import type { Resident } from '../../world/population';
 import { callName } from '../../world/folk-fight';
 import { SELF } from '../../world/reputation';
 import type { PlaySession } from '../session';
-import { cap } from '../../util';
+import { an, cap } from '../../util';
 
 /** A disguise's quality (0 to 100) by the grade of its Disguise check. */
 const QUALITY: Record<Grade, number> = { fine: 90, success: 75, near: 55, fail: 35, fumble: 15 };
@@ -201,7 +201,7 @@ export class Outfits {
     this.wearing = { outfit: o.id, quality: QUALITY[r.grade] };
     this.looked.clear();
     const word = qualityWord(this.wearing.quality);
-    this.s.game.say(`You are ${o.disguise.persona}${o.disguise.claims ? `, ${o.disguise.claims}` : ''}, to anyone who does not look too closely (a ${word} disguise).`);
+    this.s.game.say(`You are ${o.disguise.persona}${o.disguise.claims ? `, ${o.disguise.claims}` : ''}, to anyone who does not look too closely (${an(word)} disguise).`);
   }
 
   /** The disguise ends (taken off, or spoilt). */

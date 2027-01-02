@@ -9,7 +9,7 @@ import { hashString } from '@worldforge/core/gen/rng';
 import { dayOfYear, groundAt, lightAt, moonAt, seasonAt, sunAt, sunTimes, weatherAt, type ClimatePoint, type GroundState, type Moon, type Sun, type Weather } from '@worldforge/core/weather/weather';
 import { startDay, type PlaceClimate } from './calendar';
 import type { Grade } from '../../actors/checks';
-import { compassWord, hhmm } from '../../util';
+import { an, compassWord, hhmm } from '../../util';
 
 export interface Sky {
   /** Game time (s). */
@@ -185,7 +185,7 @@ export class WeatherService {
     const cover = w.cloud < 0.15 ? (day ? 'clear' : 'clear and starlit') : w.cloud < 0.45 ? 'a few clouds' : w.cloud < 0.8 ? 'cloudy' : 'overcast';
     const fall = isBlizzard(w) ? 'a blizzard' : w.thunder ? 'a thunderstorm' : w.kind === 'none' ? '' : w.kind === 'rain' && w.rainMm < 1 ? 'light rain' : w.kind;
     const fog = w.fog > 0.5 ? 'thick fog' : w.fog > 0.2 ? 'mist' : '';
-    const moon = !day && w.cloud < 0.6 && s.moon.lit > 0.1 ? `a ${s.moon.name.replace(/ moon$/, '')} moon` : '';
+    const moon = !day && w.cloud < 0.6 && s.moon.lit > 0.1 ? `${an(s.moon.name.replace(/ moon$/, ''))} moon` : '';
     return [fall ? (w.cloud > 0.8 ? fall : `${cover}, ${fall}`) : cover, fog, moon].filter(Boolean).join('; ');
   }
 

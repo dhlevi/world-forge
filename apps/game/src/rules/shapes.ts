@@ -13,6 +13,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { an } from '../util';
 import { SIZE_RANK, SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { fightOf } from './beasts';
 import type { Arms } from './combat';
@@ -56,7 +57,7 @@ export function formFault(sp: SpellData): string | null {
   if (!s) return 'choose the form it takes';
   if (!takeable(s)) return `a living body cannot take the form of the dead (${s.name})`;
   if (sp.duration === 'instant' || sp.duration === 'held') return 'a form is taken for a set time';
-  if (sp.power < formPower(s)) return `the form of a ${s.name} needs power ${formPower(s)}`;
+  if (sp.power < formPower(s)) return `the form of ${an(s.name)} needs power ${formPower(s)}`;
   return null;
 }
 
@@ -84,7 +85,7 @@ export const slipChance = (days: number, will: number): number => Math.max(0.03,
 export const slipHours = (days: number): number => 2 + 2 * Math.max(1, days);
 
 /** A form's name in words ("a wolf", "an owl"). */
-export const aForm = (s: Species): string => `${/^[aeiou]/i.test(s.name) ? 'an' : 'a'} ${s.name}`;
+export const aForm = (s: Species): string => `${an(s.name)}`;
 
 /** The verb of a natural blow, for the wanderer's own strike ("You bite the deer"). */
 function natVerb(name: string): string {

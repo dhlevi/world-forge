@@ -28,7 +28,7 @@ import type { TileAction } from '../field/fieldcraft';
 import { FieldWork } from '../field/fieldwork';
 import type { Dwellers } from './sites';
 import { FOLK_BY_ID } from './dwellers';
-import { cap } from '../../util';
+import { an, cap } from '../../util';
 
 /** Weeks before a cleared room fills again (a range, by the room), and for the restless dead. */
 const RESETTLE_WEEKS: [number, number] = [4, 8], UNDEAD_WEEKS: [number, number] = [1, 2];
@@ -258,7 +258,7 @@ export class Residents extends FieldWork {
     const sp = SPECIES_BY_ID.get(d.species), folk = FOLK_BY_ID.get(d.species.replace(/^folk:/, ''));
     const name = sp ? (d.n > 1 ? sp.plural : sp.name) : folk ? (d.n > 1 ? folk.many : folk.one) : 'creatures';
     if (d.clearedAt !== undefined) return d.wave ? `The ${name} that had moved in here lie dead.` : `${keyText.replace(/\.$/, '')}: so the tale went. They lie dead now, and nothing has moved in yet.`;
-    if (d.wave) return folk ? `${cap(d.n > 1 ? `${d.n} ${name} have` : `a ${name} has`)} taken this place for their own.` : `${d.n > 1 ? `${d.n} ${name} have` : `A ${name} has`} made this place ${d.n > 1 ? 'their' : 'its'} lair.`;
+    if (d.wave) return folk ? `${cap(d.n > 1 ? `${d.n} ${name} have` : `${an(name)} has`)} taken this place for their own.` : `${d.n > 1 ? `${d.n} ${name} have` : `${cap(an(name))} has`} made this place ${d.n > 1 ? 'their' : 'its'} lair.`;
     return keyText;
   }
 

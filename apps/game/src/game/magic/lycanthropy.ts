@@ -30,7 +30,7 @@ import {
   AMULET_PER, CONTROL_TRY_S, controlChance, CURE_POWER, DRAUGHT_CURE, FRENZY_MS, FRENZY_R, fullMoon, INFECT, MASTERY_STEP, RITE_DAYS, RITE_FEE, RITE_PIETY,
   SILVER_SEV, SLAY_MOONS, WERE, type WereKind,
 } from '../../rules/lycanthropy';
-import { chebXY } from '../../util';
+import { an, chebXY } from '../../util';
 import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
 import { foeXY, type Foe } from '../combat/foes';
@@ -116,7 +116,7 @@ export class Lycanthropy {
       if (k && this.folk.changed(r)) this.woundedBy(k, `p:${r.p.id}`, r.p.name);
     } else if (from.beast) {
       const k = this.beastKind(from.beast);
-      if (k) this.woundedBy(k, `b:${from.beast.id}`, `a ${from.beast.s.name}`);
+      if (k) this.woundedBy(k, `b:${from.beast.id}`, `${an(from.beast.s.name)}`);
     }
   }
 
@@ -188,7 +188,7 @@ export class Lycanthropy {
     a.changed();
     g.refresh();
     this.startFrenzy();
-    return `The full moon rises, and the curse takes you: your bones crack and lengthen, ${torn ? 'your clothes tear away, ' : ''}and you are a ${sp.name}${fell.length ? ', all you carried fallen about you' : ''}${seen ? ', and they saw it' : ''}.${frenzy ? ' The beast has you: you cannot master it.' : ' You hold the beast in hand, barely.'}`;
+    return `The full moon rises, and the curse takes you: your bones crack and lengthen, ${torn ? 'your clothes tear away, ' : ''}and you are ${an(sp.name)}${fell.length ? ', all you carried fallen about you' : ''}${seen ? ', and they saw it' : ''}.${frenzy ? ' The beast has you: you cannot master it.' : ' You hold the beast in hand, barely.'}`;
   }
 
   /** Dawn: the wanderer is themself again, naked and spent. */

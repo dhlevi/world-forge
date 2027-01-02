@@ -20,7 +20,7 @@ import { NOISY } from '../../world/people-shared';
 import { LOUD, directionWords, heardLevel, hearingThreshold, takesTracks, type Noise, type Track } from '../../world/senses';
 import { STORAGE } from '../ground';
 import type { PlaySession } from '../session';
-import { DAY } from '../../util';
+import { an, DAY } from '../../util';
 
 /** A sound or a smell made out: where it seems to come from, how far off that may be (0: seen), how strong (0 to 1). */
 export interface Sign {
@@ -233,7 +233,7 @@ export class Focus {
       if (!sp || Math.max(Math.abs(a.x - g.px), Math.abs(a.y - g.py)) > FIELD) continue;
       // Known by its smell or its tread to a keen nose, or to one who knows the woods.
       const known = this.seen(a.x, a.y, g.z) || smell >= 15 || track >= 40, big = sp.size === 'large' || sp.size === 'huge';
-      if (a.moving && !a.sleeping && a.alt === 0) listen(a.x, a.y, g.z, tread(a.x, a.y, g.z) + (big ? 8 : sp.size === 'medium' ? 0 : -8), known ? `${/^[aeiou]/.test(sp.name) ? 'an' : 'a'} ${sp.name} moving` : big ? 'something heavy moving' : 'something moving');
+      if (a.moving && !a.sleeping && a.alt === 0) listen(a.x, a.y, g.z, tread(a.x, a.y, g.z) + (big ? 8 : sp.size === 'medium' ? 0 : -8), known ? `${an(sp.name)} moving` : big ? 'something heavy moving' : 'something moving');
       if (a.alt === 0) sniff(a.x, a.y, { reach: beastReach(sp.size), what: known ? sp.name : sp.home === 'kept' ? 'livestock' : 'a beast', tone: 'beast' });
     }
     const best = (k: Sign['kind']) => signs.filter((x) => x.kind === k).sort((a, b) => b.strength - a.strength).slice(0, MOST);

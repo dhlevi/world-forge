@@ -1,9 +1,9 @@
 /**
- * The Electron main process: one window holding the game (apps/game), served from the app's
- * own files over the app:// scheme (module workers will not load from file://), or from the
- * Vite dev server while developing. The page reaches the computer only through the few calls
- * the preload script offers (preload.cts): opening a world file, and reading and writing the
- * game's own files in its data folder.
+ * The Electron main process: one window holding the front page, the atlas (apps/atlas) and the game
+ * (apps/game), as tools/build-site.mjs puts them together, served from the app's own files over the
+ * app:// scheme (module workers will not load from file://), or from the Vite dev servers while
+ * developing. The game reaches the computer only through the few calls the preload script offers
+ * (preload.cts): opening a world file, and reading and writing its own files in its data folder.
  */
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell, type MenuItemConstructorOptions } from 'electron';
 import { promises as fs } from 'node:fs';
@@ -11,14 +11,17 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-/** The Vite dev server to load instead of the built game (scripts/dev.mjs sets it). */
-const DEV_URL = process.env.WF_DEV_URL;
+/** The Vite dev servers of the game and the atlas, to load instead of the built ones (scripts/dev.mjs sets them). */
+const DEV_URL = process.env.WF_DEV_URL, DEV_ATLAS_URL = process.env.WF_DEV_ATLAS_URL;
 const APP_ORIGIN = 'app://game';
-/** The built game, copied in by scripts/renderer.mjs. */
+/** The pages the window may show. */
+const PAGES = { front: DEV_URL ?? `${APP_ORIGIN}/`, atlas: DEV_ATLAS_URL ?? `${APP_ORIGIN}/atlas/`, play: DEV_URL ?? `${APP_ORIGIN}/play/` };
+/** The built site, copied in by scripts/renderer.mjs. */
 const RENDERER = path.join(app.getAppPath(), 'renderer');
 
-// One data folder whatever the build is called (in development the app's name is the package's).
-app.setName('World Forge Wanderer');
+// One data folder whatever the build is called (in development the app's name is the package's), and
+// the one it has always been, so that saved games are found.
+app.setName('World Forge');
 app.setPath('userData', path.join(app.getPath('appData'), 'World Forge Wanderer'));
 
 protocol.registerSchemesAsPrivileged([
@@ -35,12 +38,12 @@ const CSP = [
   "font-src 'self' data:",
 ].join('; ');
 
-/** Serves app://game/<path> from the built game, never outside it. */
+/** Serves app://game/<path> from the built site, never outside it. */
 function serveRenderer(): void {
   protocol.handle('app', async (req) => {
     const url = new URL(req.url);
     let rel = decodeURIComponent(url.pathname);
-    if (rel === '/' || rel === '') rel = '/index.html';
+    if (rel === '' || rel.endsWith('/')) rel = `${rel || '/'}index.html`;
     const file = path.normalize(path.join(RENDERER, rel));
     if (!file.startsWith(RENDERER + path.sep)) return new Response('Not found', { status: 404 });
     try {
@@ -167,12 +170,18 @@ function keepState(win: BrowserWindow): void {
   for (const ev of ['resize', 'move', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const) win.on(ev as 'resize', save);
 }
 
+/** An address's scheme and host (the app's own scheme has no `origin` in Node). */
+const originOf = (url: string) => {
+  const u = new URL(url);
+  return `${u.protocol}//${u.host}`;
+};
+
 async function createWindow(): Promise<void> {
   const st = await loadState();
   const win = new BrowserWindow({
     x: st.x, y: st.y, width: st.width, height: st.height, minWidth: 800, minHeight: 560,
     backgroundColor: '#0d0f14',
-    title: 'World Forge Wanderer',
+    title: 'World Forge',
     show: false,
     webPreferences: {
       preload: path.join(here, 'preload.cjs'),
@@ -187,33 +196,50 @@ async function createWindow(): Promise<void> {
   keepState(win);
   win.once('ready-to-show', () => win.show());
 
-  // The page stays on the game: links open in the browser, nothing else navigates.
-  const home = DEV_URL ? new URL(DEV_URL).origin : APP_ORIGIN;
+  // The window stays on the app's own pages: other links open in the browser, nothing else navigates.
+  const home = new Set(Object.values(PAGES).map(originOf));
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
-    if (new URL(url).origin !== home) e.preventDefault();
+    if (!home.has(originOf(url))) e.preventDefault();
+  });
+  // What only the game can do is offered only there.
+  win.webContents.on('did-navigate', (_e, url) => {
+    const playing = DEV_URL ? originOf(url) === originOf(DEV_URL) : new URL(url).pathname.startsWith('/play/');
+    for (const id of ['open-world', 'save']) {
+      const item = Menu.getApplicationMenu()?.getMenuItemById(id);
+      if (item) item.enabled = playing;
+    }
   });
 
-  if (DEV_URL) await win.loadURL(DEV_URL);
-  else await win.loadURL(`${APP_ORIGIN}/index.html`);
+  await win.loadURL(PAGES.front);
 }
 
 function buildMenu(): void {
   const send = (what: string) => BrowserWindow.getFocusedWindow()?.webContents.send('wf:menu', what);
+  // (A game being played is saved as its page closes.)
+  const go = (page: keyof typeof PAGES) => void BrowserWindow.getAllWindows()[0]?.loadURL(PAGES[page]);
   const isMac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
       label: 'File',
       submenu: [
-        { label: 'Open World File…', accelerator: 'CmdOrCtrl+O', click: () => send('open-world') },
-        { label: 'Save Game', accelerator: 'CmdOrCtrl+S', click: () => send('save') },
+        { id: 'open-world', label: 'Open World File…', accelerator: 'CmdOrCtrl+O', click: () => send('open-world') },
+        { id: 'save', label: 'Save Game', accelerator: 'CmdOrCtrl+S', click: () => send('save') },
         { label: 'Show Data Folder', click: () => void shell.openPath(dataDir()) },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
+      ],
+    },
+    {
+      label: 'Go',
+      submenu: [
+        { label: 'Front Page', accelerator: 'CmdOrCtrl+1', click: () => go('front') },
+        { label: 'Atlas', accelerator: 'CmdOrCtrl+2', click: () => go('atlas') },
+        { label: 'Wanderer', accelerator: 'CmdOrCtrl+3', click: () => go('play') },
       ],
     },
     {
@@ -226,7 +252,7 @@ function buildMenu(): void {
     { role: 'windowMenu' },
     {
       role: 'help',
-      submenu: [{ label: 'About World Forge Wanderer', click: () => void dialog.showMessageBox({ title: 'World Forge Wanderer', message: `World Forge Wanderer ${app.getVersion()}`, detail: `Electron ${process.versions.electron}, Chromium ${process.versions.chrome}` }) }],
+      submenu: [{ label: 'About World Forge', click: () => void dialog.showMessageBox({ title: 'World Forge', message: `World Forge ${app.getVersion()}`, detail: `Electron ${process.versions.electron}, Chromium ${process.versions.chrome}` }) }],
     },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -253,7 +279,7 @@ else {
       });
     })
     .catch((e: unknown) => {
-      dialog.showErrorBox('World Forge Wanderer could not start', e instanceof Error ? e.message : String(e));
+      dialog.showErrorBox('World Forge could not start', e instanceof Error ? e.message : String(e));
       app.quit();
     });
   // A game saved as its window closes is written before the app goes.

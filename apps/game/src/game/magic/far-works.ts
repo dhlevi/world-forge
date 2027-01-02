@@ -25,7 +25,7 @@ import { TILE_M } from '@worldforge/core/local/chunk';
 import { Magic, type SpellData } from '../../actors/components/index';
 import { Inventory } from '../../actors/items/inventory';
 import { ILLNESS_BY_ID } from '../../actors/illness';
-import { cap } from '../../util';
+import { an, cap } from '../../util';
 import type { Animal } from '../../world/fauna';
 import type { Resident } from '../../world/population';
 import type { Spellcasting } from './magic';
@@ -333,7 +333,7 @@ export class FarWorks {
     if (at[0] === g.px && at[1] === g.py) return null;
     const town = this.s.justice.settlement();
     const site = town ? this.s.world.starts().find((t) => t.id === town.id) : undefined;
-    if (site) return `You cast ${sp.name}: this is ${site.name}, ${/^[aeiou]/.test(site.tier) ? 'an' : 'a'} ${site.tier} of some ${site.population} souls${site.realm ? ` in the realm of ${site.realm}` : ''}${site.culture ? `, its people ${site.culture}` : ''}.`;
+    if (site) return `You cast ${sp.name}: this is ${site.name}, ${an(site.tier)} of some ${site.population} souls${site.realm ? ` in the realm of ${site.realm}` : ''}${site.culture ? `, its people ${site.culture}` : ''}.`;
     if (town) return `You cast ${sp.name}: this is ${town.name}.`;
     const here = this.s.travel.here();
     return `You cast ${sp.name}: ${g.z !== null ? `you stand ${g.z < 0 ? 'below the ground' : 'above it'}, in a place men made or found long ago` : `you stand ${here || 'in the open country'}`}; no tale of it reaches you.`;
@@ -342,7 +342,7 @@ export class FarWorks {
   private personLore(r: Resident): string {
     const p = r.p, bits: string[] = [];
     bits.push(`${p.name}, ${p.age} years of age, of ${p.people}`);
-    bits.push(`${/^[aeiou]/.test(p.trade) ? 'an' : 'a'} ${p.trade} (${p.role} of ${p.household}), ${p.means}`);
+    bits.push(`${an(p.trade)} (${p.role} of ${p.household}), ${p.means}`);
     if (p.faith) bits.push(`of the faith of ${p.faith}`);
     if (p.traits.length) bits.push(`by nature ${p.traits.slice(0, 4).join(', ')}`);
     const bonds = this.s.factions.of(r).map((f) => f.name);

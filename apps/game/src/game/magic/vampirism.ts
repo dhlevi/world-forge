@@ -30,7 +30,7 @@ import {
   SUN_SKILL, SUN_TIRE, THE_END_DAYS, THIRST_STAGES, VAMPIRE_BEASTS, WILLING, type DrinkKind, type ThirstStage,
 } from '../../rules/vampirism';
 import { setBlowMore } from '../../rules/combat';
-import { cap, chebXY, DAY } from '../../util';
+import { an, cap, chebXY, DAY } from '../../util';
 import { callName, healthOf, isWatch } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
@@ -140,7 +140,7 @@ export class Vampirism {
       this.s.health()?.hurt({ kind: 'burn', sev: SILVER_SEV, part: 'torso', cause: 'silver', now: this.g.time });
       this.g.say('The silver sears your flesh like a brand.', undefined, 'hurt');
     }
-    if (from.beast && VAMPIRE_BEASTS.has(from.beast.s.id)) this.bittenBy(`b:${from.beast.id}`, `a ${from.beast.s.name}`);
+    if (from.beast && VAMPIRE_BEASTS.has(from.beast.s.id)) this.bittenBy(`b:${from.beast.id}`, `${an(from.beast.s.name)}`);
     // A higher vampire's fangs (Stage V2).
     if (from.person && this.folk.isVampire(from.person)) this.bittenBy(`p:${from.person.p.id}`, from.person.p.name);
   }

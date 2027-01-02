@@ -24,7 +24,7 @@ import { NEIGHBOURS_MOST, openness } from '../../rules/home-world';
 import { HOME_R } from '../../rules/homestead';
 import { valuesOf } from '../../rules/values';
 import * as V from '../../rules/village';
-import { cap, chebXY, DAY, listAnd } from '../../util';
+import { an, cap, chebXY, DAY, listAnd } from '../../util';
 import type { MarketNode, PlacedPerson, PlanStop, Spot } from '../../worker/protocol';
 import { someone } from '../quests/deeds';
 import type { PlaySession } from '../session';
@@ -392,7 +392,7 @@ export class Village {
     return w.likes + (hungry ? 4 * (w.feeds ?? 0) : 4 * (w.jobs ?? 0)) - w.cost / 60;
   }
   private a(name: string): string {
-    return /^(fishers|stonecutters|healer)/.test(name) ? `a ${name}` : `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
+    return an(name);
   }
   /** Votes, priests, and the realm. */
   private minds(h: Homestead, st: HomeState, v: VillageState, day: number, n: number, r: () => number): void {
@@ -722,7 +722,7 @@ export class Village {
         title: 'What is built', lines: [up.length || v.walled ? `${cap(listAnd([...up.map((id) => this.a(V.WORKS[id].name)), ...(v.walled ? ['a wall'] : [])]))}.` : 'Nothing yet but houses.', ...doing.map(([id, w]) => `${cap(this.a(V.WORKS[id].name))} is being built: ${days(w.done)} days yet.`), ...(v.wall && !v.walled ? [`The wall is going up: ${days(v.wall.done)} days yet.`] : []), 'What is built belongs to the place, whoever paid for it. Left to themselves they build what they need, when there is enough in the box.'],
         acts: [
           ...doing.map(([id]) => act(`help:${id}`, `Work on the ${V.WORKS[id].name} with them (${V.LENDS.hours} hours)`, this.now % DAY > 17 * 3600 || this.now % DAY < 6 * 3600 ? 'Not by this light.' : null)),
-          ...this.s.hamlet.view(h)!.works.filter((w) => !w.up).map((w) => act(`common:${w.id}`, `Have a ${w.name.toLowerCase()} made (${w.cost})`, w.why)),
+          ...this.s.hamlet.view(h)!.works.filter((w) => !w.up).map((w) => act(`common:${w.id}`, `Have ${an(w.name.toLowerCase())} made (${w.cost})`, w.why)),
           ...Object.values(V.WORKS).filter((w) => w.id !== 'temple' && !v.works[w.id]).map((w) => act(`build:${w.id}`, `Pay for ${this.a(w.name)} (${moneyText(w.cost)})`, V.lacks(w, g) ?? (n < Math.max(3, w.from - 3) ? 'There are too few here to keep it.' : money < w.cost ? 'You have not the coin.' : null))),
         ],
       });

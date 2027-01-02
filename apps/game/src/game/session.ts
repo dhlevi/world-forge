@@ -874,7 +874,7 @@ export class PlaySession {
     // Errors that escape while playing are told in the log (app/errors.ts); the game carries on.
     this.offs.push(
       onError((msg) => {
-        game.say(`Something went wrong: ${msg}. The game carries on; the details are in the developer console.`);
+        game.say(`Something went wrong: ${msg.replace(/\.$/, '')}. The game carries on; the details are in the developer console.`);
         this.redraw();
       }),
     );
@@ -981,6 +981,8 @@ export class PlaySession {
     if (this.state.mode === 'deep') return true;
     // (Below decks is not below the land.)
     if (this.deck.on) return false;
+    // (In the deep whether or not the ground far above it has been laid out yet.)
+    if (this.deep?.inDeep()) return true;
     return g.z !== null && g.z < g.map.level(g.px, g.py);
   }
 
@@ -1409,7 +1411,7 @@ export class PlaySession {
     this.state.weather = {
       when: under ? `Below the land; ${part} above` : `${cap(part)}; ${WeatherService.skyWords(s)}`,
       wind: under ? 'Under the rock, the air is still' : inside ? 'Indoors' : cap(WeatherService.windWords(w)),
-      air: `${Math.round(airC)}°C${felt !== undefined && Math.abs(felt - airC) >= 3 ? ` (feels ${Math.round(felt)}°C)` : ''}, ${airWord(airC)}; ${s.season}${s.snowCm >= 2 ? `; snow ${s.snowCm} cm deep` : groundWords(s)}`,
+      air: `${Math.round(airC)}°C${felt !== undefined && Math.abs(felt - airC) >= 3 ? ` (feels ${Math.round(felt)}°C)` : ''}, ${airWord(airC)}; ${s.season}${under ? '' : s.snowCm >= 2 ? `; snow ${s.snowCm} cm deep` : groundWords(s)}`,
       sun: this.weather.sunWords(s.t),
     };
     this.state.sky = this.weather.picture(s, { inside, under, lit: !!this.heldLight(), tempC: Math.round(airC), ...(felt !== undefined && Math.abs(felt - airC) >= 3 ? { feltC: Math.round(felt) } : {}) });

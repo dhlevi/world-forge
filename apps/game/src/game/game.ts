@@ -1112,7 +1112,8 @@ export class Game {
     this.hud.halls = halls ? { id: halls.id, name: halls.name } : null;
     if (inside) this.hud.where = `${inside.name}, a ${inside.tier}`;
     else if (nearest) {
-      const dx = nearest.x - mx, dy = nearest.y - my;
+      // (From the town to the wanderer: north of it is north of it.)
+      const dx = mx - nearest.x, dy = my - nearest.y;
       const dir = compassWord(bearing(dx, dy), true);
       const km = Math.max(0, Math.hypot(dx, dy) / 1000);
       this.hud.where = `${km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`} ${dir} of ${nearest.name}`;

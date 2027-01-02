@@ -8,7 +8,7 @@ import { type Facing } from '@worldforge/core/local/tiles';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { morale } from '../rules/combat';
 import { fightOf } from '../rules/beasts';
-import { cheb } from '../util';
+import { an, cheb } from '../util';
 import type { Animal, BeastFightState, Fauna, FaunaView, FolkNear, Presence } from './fauna';
 
 /** At most this many steps an animal takes per action (a long wait is acted in part). */
@@ -94,7 +94,7 @@ export class BeastFights {
     a.threatAt = g.time;
     a.state = 'threaten';
     for (let i = 0; i < 2; i++) this.f.step(a, { x: g.px, y: g.py, z: this.f.lv }, g);
-    this.f.noise(a, 'shout', 65, `${a.s.call ?? `a ${a.s.name}`}, close and angry`);
+    this.f.noise(a, 'shout', 65, `${a.s.call ?? `${an(a.s.name)}`}, close and angry`);
     if (g.isVisible(a.x, a.y)) {
       const words: Record<string, string> = {
         predator: `The ${a.s.name} bares its teeth and lunges at you, then springs back.`,

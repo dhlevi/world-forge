@@ -24,8 +24,7 @@
  */
 import { hashString } from '@worldforge/core/gen/rng';
 import { startDay } from '../weather/calendar';
-import { cap, DAY } from '../../util';
-import { spoken } from '../../rules/war';
+import { cap, DAY, spoken } from '../../util';
 import type { AnimalGroup, RealmNode, RealmsInfo } from '../../worker/protocol';
 import { HARVEST_HI, HARVEST_LO, harvestDay, harvestOf } from '../../worker/trade';
 import type { SessionWorld } from '../session';

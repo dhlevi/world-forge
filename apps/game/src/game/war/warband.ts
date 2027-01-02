@@ -20,7 +20,7 @@ import { skillWord } from '../../actors/data/skills';
 import { Inventory } from '../../actors/items/inventory';
 import { WENT } from '../../rules/battle';
 import * as W from '../../rules/warband';
-import { cap, cheb, DAY, kmBetween, listAnd } from '../../util';
+import { an, cap, cheb, DAY, kmBetween, listAnd } from '../../util';
 import type { MarketNode, PlacedPerson } from '../../worker/protocol';
 import { lay, someone, stand, type Camped } from '../quests/deeds';
 import type { Quest, RoleRef } from '../quests/model';
@@ -325,7 +325,7 @@ export class Warband {
       const left = this.left(m), each = this.manCost(m), most = W.mostFor(this.lead()) - (b ? this.heads(b) : 0), no = (n: number): string | null => (b && !near ? 'Your company is not here.' : most < n ? `You could not hold so many together. (Leadership: ${W.mostFor(this.lead())} at the most)` : left < n ? 'There are not so many to be had.' : this.money < each * n ? 'You have not the coin.' : null);
       out.push({
         title: `To be had in ${m.name}`, lines: [`${left} this week who would follow somebody for pay. ${moneyText(each)} each in the hand, and for arms and a coat, and some ${moneyText(Math.round(W.wageOf(W.GREEN) * 7))} a week after that, and food.`],
-        acts: [...[5, 10, 20].map((n) => act(`men:${n}`, `Take on ${n} (${moneyText(each * n)})`, no(n))), ...this.offers(m).map((o) => act(`post:${o.p.id}`, `${o.p.name}, for ${W.POSTS[o.post].name} (${skillWord(o.n)}; ${moneyText(o.wage)} a day)`, !b ? 'For what company?' : !near ? 'Your company is not here.' : b.officers.some((x) => x.post === o.post) ? `You have a ${W.POSTS[o.post].name}.` : this.money < o.wage * 3 ? 'You have not the coin.' : null))],
+        acts: [...[5, 10, 20].map((n) => act(`men:${n}`, `Take on ${n} (${moneyText(each * n)})`, no(n))), ...this.offers(m).map((o) => act(`post:${o.p.id}`, `${o.p.name}, for ${W.POSTS[o.post].name} (${skillWord(o.n)}; ${moneyText(o.wage)} a day)`, !b ? 'For what company?' : !near ? 'Your company is not here.' : b.officers.some((x) => x.post === o.post) ? `You have ${an(W.POSTS[o.post].name)}.` : this.money < o.wage * 3 ? 'You have not the coin.' : null))],
       });
       if (b) {
         const f = W.FOOD_COPPER * this.s.markets.foodFactor(m) * W.cheaper(this.post('quartermaster'));

@@ -12,6 +12,7 @@
  *   in two days; rain washes out, and falling snow covers, any older than an hour. Reading them is
  *   the Tracking skill: what made them, how many, how old, which way.
  */
+import { an } from '../util';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import type { Facing } from '@worldforge/core/local/tiles';
 import type { Spot } from '../worker/protocol';
@@ -241,7 +242,7 @@ function readPrints(all: Track[], now: number, tracking: number): string {
     const kinds = [...new Set(ts.filter((t) => t.by !== 'player').map((t) => {
       if (t.kind.startsWith('animal:')) {
         const sp = SPECIES_BY_ID.get(t.kind.slice(7));
-        return sp ? `${/^[aeiou]/.test(sp.name) ? 'an' : 'a'} ${sp.name}` : 'a beast';
+        return sp ? `${an(sp.name)}` : 'a beast';
       }
       return t.young ? 'a child' : KIND_WORD[t.kind] ?? 'a person';
     }))];

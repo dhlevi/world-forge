@@ -43,7 +43,7 @@ import { Trapping } from './trapping';
 import { Climbing } from './climbing';
 import { Feats } from '../combat/feats';
 import { shownName } from '../town/person-card';
-import { cap, chebXY } from '../../util';
+import { an, cap, chebXY } from '../../util';
 import { Locks } from '../below/locks';
 import { Households } from '../town/households';
 import { Labyrinths } from '../below/labyrinth';
@@ -521,7 +521,7 @@ export class Fieldcraft {
     if ([...s.people.all()].some((r) => r.fight?.foe === 'player' && chebXY(r.x, r.y, g.px, g.py) <= 12)) return 'You are set upon!';
     if (g.z === null) for (const b of s.fauna.all()) {
       const d = Math.hypot(b.x - g.px, b.y - g.py);
-      if (b.fight || (d <= 10 && g.isVisible(b.x, b.y) && !b.health?.dead && (b.s.temper === 'aggressive' || (b.s.diet === 'predator' && b.s.size !== 'small' && b.s.size !== 'tiny')))) return `A ${b.s.name} is close by.`;
+      if (b.fight || (d <= 10 && g.isVisible(b.x, b.y) && !b.health?.dead && (b.s.temper === 'aggressive' || (b.s.diet === 'predator' && b.s.size !== 'small' && b.s.size !== 'tiny')))) return `${cap(an(b.s.name))} is close by.`;
     }
     // An alarm the wanderer set has rung (game/magic/placed.ts).
     const alarm = s.placed.takeAlarm();

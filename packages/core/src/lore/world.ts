@@ -1,4 +1,5 @@
 import { type Politics, type PolUnit } from '../gen/politics';
+import { spoken } from '../lang/text';
 import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import type { Settlement } from '../gen/settlements';
 import { CULTURES } from '../names/cultures';
@@ -375,7 +376,7 @@ export function buildWorldLore(seed: string, p: Politics, settlements: Settlemen
       const ua = units[a], ub = units[b];
       const r = R(`rel#${a}#${b}`);
       if (ua.league >= 0 && ua.league === ub.league) {
-        setRel(a, b, { kind: 'league', since: founded(ua.league), note: `fellow members of ${units[ua.league].name}` });
+        setRel(a, b, { kind: 'league', since: founded(ua.league), note: `fellow members of ${spoken(units[ua.league].name)}` });
         continue;
       }
       let s = (r() + r() + r() - 1.5) * 0.9;
@@ -429,7 +430,7 @@ export function buildWorldLore(seed: string, p: Politics, settlements: Settlemen
       for (let j = i + 1; j < foes.length; j++) {
         const x = foes[i], y = foes[j];
         if (relation(x, y) || R(`enc#${a}#${x}#${y}`)() > 0.4) continue;
-        setRel(x, y, { kind: 'alliance', since: year - 2 - Math.floor(R(`encs#${x}#${y}`)() * 30), note: `alliance against ${units[a].name}` });
+        setRel(x, y, { kind: 'alliance', since: year - 2 - Math.floor(R(`encs#${x}#${y}`)() * 30), note: `alliance against ${spoken(units[a].name)}` });
       }
     }
   }
@@ -445,14 +446,14 @@ export function buildWorldLore(seed: string, p: Politics, settlements: Settlemen
       const [atk, def] = claimA ? [a, b] : claimB ? [b, a] : ua.people >= ub.people ? [a, b] : [b, a];
       const claim = claimA ?? claimB;
       const ud = units[def];
-      const cause = claim ? `to recover ${units[claim.on].name}, ${claim.text}`
+      const cause = claim ? `to recover ${spoken(units[claim.on].name)}, ${claim.text}`
         : enmityOf(a, b) > 0 && r() < 0.45 * enmityOf(a, b) ? `a holy war against the ${faiths.faiths[faithOf(def)]?.adherents.replace(/^the /, '') ?? 'unbelievers'}`
-        : pick(r, [`to seize the border lands of ${ud.name}`, 'a disputed succession', 'revenge for border raids', `to break the trade of ${ud.seatName}`, 'an insult to the crown']);
+        : pick(r, [`to seize the border lands of ${spoken(ud.name)}`, 'a disputed succession', 'revenge for border raids', `to break the trade of ${ud.seatName}`, 'an insult to the crown']);
       const start = year - Math.floor(r() * 6);
       const bb = borderBaronies(def, atk);
       const fallen = bb.length ? units[pick(r, bb)].seatName : ud.seatName;
       const tilt = r();
-      const status = tilt < 0.35 ? `${units[atk].name} holds ${fallen}` : tilt < 0.6 ? `${fallen} is under siege` : tilt < 0.85 ? 'a stalemate along the border' : `${ud.name} has driven the invaders back`;
+      const status = tilt < 0.35 ? `${spoken(units[atk].name)} holds ${fallen}` : tilt < 0.6 ? `${fallen} is under siege` : tilt < 0.85 ? 'a stalemate along the border' : `${spoken(ud.name)} has driven the invaders back`;
       const name = claim ? `the War of ${units[claim.on].seatName}` : `the ${units[atk].seatName}-${ud.seatName} War`;
       const war: War = { id: wars.length, name, attackers: [atk], defenders: [def], start, cause, status };
       // Allies answer the call.
@@ -486,7 +487,7 @@ export function buildWorldLore(seed: string, p: Politics, settlements: Settlemen
     const tail = familyFirst(cultureId(u.culture)) ? '' : ` of ${prev.house.name}`;
     claims.push({
       by: host >= 0 ? host : t, on: t, kind: 'throne', since: cur.from,
-      text: host >= 0 ? `sheltered at the court of ${units[host].name}` : 'in hiding within the realm',
+      text: host >= 0 ? `sheltered at the court of ${spoken(units[host].name)}` : 'in hiding within the realm',
       pretender: { name: `${nm.full}${tail}`, house: prev.house.id, age: 16 + Math.floor(r() * 50), female },
     });
   }

@@ -19,7 +19,7 @@ import { LAB_FEE, LAB_PURSE } from '../below/labyrinth';
 import { CRIME_WORDS } from '../../world/law';
 import type { SiteInfo } from '../../worker/protocol';
 import type { PlaySession } from '../session';
-import { pickOf, ordinalEnd } from '../../util';
+import { an, pickOf, ordinalEnd } from '../../util';
 
 /** A note pinned up: its title and its words, and who put it up. */
 export interface Gossip {
@@ -172,7 +172,7 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
         add('Banns', `${a} and ${b} are to be wed at the temple, three days hence. Let any who know cause why they should not be bound, speak now.`, 'the temple');
         break;
       case 1:
-        add('Lost', `Lost: a ${pickOf(rnd, ANIMALS)} called ${pickOf(rnd, PETS)}, ${pickOf(rnd, TRAITS)}. A reward to whoever brings it home to ${a}.`, a);
+        add('Lost', `Lost: ${an(pickOf(rnd, ANIMALS))} called ${pickOf(rnd, PETS)}, ${pickOf(rnd, TRAITS)}. A reward to whoever brings it home to ${a}.`, a);
         break;
       case 2:
         add('For sale', `For sale: ${pickOf(rnd, FOR_SALE)}. Ask for ${a}.`, a);

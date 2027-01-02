@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { LAYERS, type LayerId } from '@worldforge/core/render/tiles';
 import { flyTarget, randomSeed, regenerate, settingsChanged, store, world } from '../store';
 import { readWorldFile, worldFileName, worldFileText } from '@worldforge/core/export/worldfile';
 import { GENERATOR_VERSION, OLDEST_GEN } from '@worldforge/core/version';
+import { settingsQuery } from '@worldforge/core/settings';
+import { GAME_URL } from '../config';
 import { downloadBlob } from '../export/download';
 import type { UrlParams } from '../url-params';
 import RangeField from './RangeField.vue';
@@ -27,6 +29,9 @@ const fileIn = ref<HTMLInputElement | null>(null);
 const exp = reactive({ busy: false, stage: '', pct: 0, error: '', note: '', max: 25, residents: true });
 /** The settings the shown world was made with (not those changed since). */
 const madeParams = (): UrlParams => (store.madeWith ? JSON.parse(store.madeWith) : { ...store.params });
+
+/** The shown world in the game, beginning near the middle of the view. */
+const gameLink = computed(() => (store.center ? `${GAME_URL}${settingsQuery(madeParams())}#${store.zoom.toFixed(2)}/${store.center[1].toFixed(4)}/${store.center[0].toFixed(4)}` : GAME_URL));
 
 function saveWorld(): void {
   const p = madeParams();
@@ -143,6 +148,7 @@ async function exportData(): Promise<void> {
           {{ store.summary.cities }} cities, {{ store.summary.towns }} towns
         </p>
         <p v-if="store.error" class="error">{{ store.error }}</p>
+        <a v-if="GAME_URL && world && !store.generating" class="walk" :href="gameLink" title="Play Wanderer in this world, beginning near the middle of the map">Walk this world</a>
       </section>
 
       <section>
@@ -362,6 +368,8 @@ button.icon {
   line-height: 20px;
   font-size: 11px;
 }
+.walk { display: block; padding: 7px; border: 1px solid #b8842c; border-radius: 4px; color: #e9c37a; text-align: center; text-decoration: none; }
+.walk:hover { background: #2b2618; }
 .pending-note {
   margin: 0;
   color: #e9c37a;

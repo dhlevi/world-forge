@@ -22,7 +22,7 @@ import { makeItem, type Item, liesWithin } from '../../actors/items/item';
 import type { WoundKind } from '../../actors/health';
 import { emit as emitDef } from '../../rules/magic';
 import { ELEMENTAL_POWER, ELEMENTALS, highAfterOf, highWorkOf } from '../../rules/high-rank';
-import { cap, chebXY } from '../../util';
+import { an, cap, chebXY } from '../../util';
 import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
 import type { TileAction } from '../field/fieldcraft';
@@ -197,9 +197,8 @@ export class HighRank {
       anchor = ` The ${spent} crumbles in your hand.`;
     }
     const [x, y] = g.map.passable(at[0], at[1]) && !(at[0] === g.px && at[1] === g.py) ? at : [g.px, g.py];
-    const a = /^[aeiou]/.test(sps.name) ? 'an' : 'a';
     if (!sv.call(sps.id, `the ${sps.name}`, 'called', until, x, y)) return `You cast ${sp.name}, but there is no room for anything to come.`;
-    return `You cast ${sp.name}: ${a} ${sps.name} steps out of nowhere, and turns to you for its orders.${anchor}`;
+    return `You cast ${sp.name}: ${an(sps.name)} steps out of nowhere, and turns to you for its orders.${anchor}`;
   }
 
   /** Sticks to Snakes: the wood lying there becomes serpents that serve. Null if there is none. */

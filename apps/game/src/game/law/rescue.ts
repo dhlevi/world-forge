@@ -26,7 +26,7 @@ import { fightOf, type NaturalBlow } from '../../rules/beasts';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { spellbound, type PopulationView, type Resident } from '../../world/population';
 import type { Animal, FolkNear } from '../../world/fauna';
-import { cap, chebXY } from '../../util';
+import { an, cap, chebXY } from '../../util';
 import type { PlaySession } from '../session';
 
 /** How far onlookers are (tiles), and how far the watch hear a cry. */
@@ -305,7 +305,7 @@ export class Rescue {
       if (shown && g.dice.random() < 0.3) g.say(`The ${a.s.name}'s ${blow.name} glance off ${them}'s ${region === 'head' ? 'cap' : 'clothes'}.`);
       return;
     }
-    h.hurt({ kind: blow.kind, sev, cause: `a ${a.s.name}'s ${blow.name}`, deep: blow.deep, now: g.time });
+    h.hurt({ kind: blow.kind, sev, cause: `${an(a.s.name)}'s ${blow.name}`, deep: blow.deep, now: g.time });
     r.harmedBy = undefined;
     s.threats.hit(id, `b:${a.id}`);
     // The werewolf of the wild: its bite may pass the curse (Stage L1).

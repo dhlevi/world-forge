@@ -1,5 +1,5 @@
-# Builds the desktop app (apps/desktop) for macOS, Windows and Linux, by hand from the Actions tab
-# or on a tag such as desktop-v0.1.0. The installers are attached to the run as artifacts. The
+# Builds the desktop app (apps/desktop: the atlas and the game) for macOS, Windows and Linux, by hand from the Actions tab
+# or on a tag such as desktop-v1.0.0. The installers are attached to the run as artifacts. The
 # builds are not signed: macOS asks to confirm the first opening (right-click > Open), and
 # Windows SmartScreen may warn.
 name: Desktop builds
@@ -32,7 +32,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: wanderer-${{ matrix.os }}
+          name: world-forge-${{ matrix.os }}
           path: |
             apps/desktop/release/*.dmg
             apps/desktop/release/*.zip

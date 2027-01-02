@@ -33,7 +33,7 @@ import { Skills } from '../../actors/components/index';
 import { LOUD } from '../../world/senses';
 import { callName } from '../../world/folk-fight';
 import { FieldWork } from '../field/fieldwork';
-import { cap, cheb, chebXY } from '../../util';
+import { an, cap, cheb, chebXY } from '../../util';
 
 /** A spell set on a tile. */
 export interface Placed {
@@ -219,7 +219,7 @@ export class PlacedSpells extends FieldWork {
     if (props.has('sonic') && (sp.effect === 'create' || sp.effect === 'alter')) {
       this.s.people.hearPlayer(g, { x: p.x, y: p.y, z: p.z, loud: LOUD.shout + 10, kind: 'shout', what: 'a ringing alarm' });
       if (p.owner === 'player') {
-        const text = `Your ${sp.name} rings out${who?.kind === 'person' ? ` (${callName(who.r, this.s.people.opinions)} has set it off)` : who?.kind === 'beast' ? ` (a ${who.a.s.name} has set it off)` : ''}!`;
+        const text = `Your ${sp.name} rings out${who?.kind === 'person' ? ` (${callName(who.r, this.s.people.opinions)} has set it off)` : who?.kind === 'beast' ? ` (${an(who.a.s.name)} has set it off)` : ''}!`;
         this.s.say(text);
         this.alarm = text;
       } else this.s.say('A glyph flares, and a high ringing fills the air!');

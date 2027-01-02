@@ -9,6 +9,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { an } from '../util';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { Health } from '../actors/health';
 import { Body, Identity, Magic } from '../actors/components';
@@ -181,13 +182,13 @@ export function seemName(r: Resident): string {
 /** The words for a weapon's blow at a part of the wanderer ("cuts your {part} with a sword"). */
 function verbOf(kind: 'cut' | 'stab' | 'bruise', weapon: string | null): string {
   if (!weapon) return kind === 'bruise' ? 'punches your {part}' : 'strikes your {part}';
-  const a = /^[aeiou]/.test(weapon) ? 'an' : 'a';
-  if (kind === 'cut') return `cuts your {part} with ${a} ${weapon}`;
-  if (kind === 'stab') return `stabs your {part} with ${a} ${weapon}`;
+  const a = an(weapon);
+  if (kind === 'cut') return `cuts your {part} with ${a}`;
+  if (kind === 'stab') return `stabs your {part} with ${a}`;
   // A blunt blow with a blade or a polearm: the flat of it, or the shaft.
-  if (/sword|knife|dagger|machete|axe|hatchet|sickle/.test(weapon)) return `strikes your {part} with the flat of ${a} ${weapon}`;
-  if (/spear|pike|halberd|glaive|polearm/.test(weapon)) return `strikes your {part} with the shaft of ${a} ${weapon}`;
-  return `clubs your {part} with ${a} ${weapon}`;
+  if (/sword|knife|dagger|machete|axe|hatchet|sickle/.test(weapon)) return `strikes your {part} with the flat of ${a}`;
+  if (/spear|pike|halberd|glaive|polearm/.test(weapon)) return `strikes your {part} with the shaft of ${a}`;
+  return `clubs your {part} with ${a}`;
 }
 
 /**

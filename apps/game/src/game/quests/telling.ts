@@ -5,6 +5,7 @@
  * grammar of telling chosen by the character's traits can take its place later without touching
  * what happens.
  */
+import { an } from '../../util';
 import type { Fact, Lead, Mark, Part, QTask, Quest } from './model';
 import { whoOf } from './model';
 import { hourWords, moneyWords, num } from './words';
@@ -27,7 +28,7 @@ export function tellFact(f: Fact): string {
     case 'took': return `I took on the work "${f.what}" for ${f.who}${f.pay ? `, for ${moneyWords(f.pay)}` : ''}.`;
     case 'part': return `${f.what}.`;
     case 'skipped': return `${f.what} came to nothing.`;
-    case 'killed': return `a ${f.what} killed${f.of && f.of > 1 ? ` (${f.n} so far)` : ''}.`;
+    case 'killed': return `${an(f.what ?? 'thing')} killed${f.of && f.of > 1 ? ` (${f.n} so far)` : ''}.`;
     case 'reached': return `I reached ${f.where} and saw it for myself.`;
     case 'found': return `I found ${f.what}.`;
     case 'false-lead': return `I followed a lead (${f.what?.charAt(0).toLowerCase()}${f.what?.slice(1)}), but ${f.why}.`;
@@ -45,7 +46,7 @@ export function tellFact(f: Fact): string {
     case 'law': return `${f.who} went to the law in ${f.where}: I am wanted there for the debt.`;
     case 'survived': return `${f.what}: I lived through it.`;
     case 'pivot': return `${f.why}, so there is no more to "${f.what}".`;
-    case 'grew': return `It is more than it seemed (now a ${f.what}).`;
+    case 'grew': return `It is more than it seemed (now ${an(f.what ?? 'thing')}).`;
     case 'clock': return f.what === 'herdLost' ? 'Too long has passed: whatever took them will not have left them alive.' : 'Time has passed.';
     case 'reassigned': return `${f.what} is dead, and ${f.who} has taken the matter up.`;
     case 'done': return `Done${f.pay ? `, and paid ${moneyWords(f.pay)}` : ''}${OUTCOME_WORDS[f.why ?? ''] ?? ''}.`;

@@ -20,7 +20,7 @@ import { objectId, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { coatable, coatFrom, deliver, blastAt, FIRE_POT, GRENADE, harmOf, kindOf, MAKE, MAKES, type MakeDef } from '../../rules/oils';
 import type { Foe } from '../combat/foes';
 import { FieldWork } from '../field/fieldwork';
-import { chebXY } from '../../util';
+import { an, chebXY } from '../../util';
 import { FLOUR_R, FLOUR_S } from '../../rules/loose-ends';
 import type { Struck } from '../combat/struck';
 import { struckHealth, posOf } from '../combat/struck';
@@ -303,7 +303,7 @@ export class Oils extends FieldWork {
     const why = this.whyNotMake(id);
     if (why) return why;
     const m = MAKE.get(id)!, a = this.s.player!;
-    if (!(await this.spend(m.minutes * 60, `Making a ${m.name.toLowerCase()}`))) return `You leave the ${m.name.toLowerCase()} unfinished.`;
+    if (!(await this.spend(m.minutes * 60, `Making ${an(m.name.toLowerCase())}`))) return `You leave the ${m.name.toLowerCase()} unfinished.`;
     const r = check(a, 'alchemy', { difficulty: m.difficulty, now: this.g.time });
     const ins = this.found(m);
     const roll = `(Alchemy: rolled ${r.roll} against ${r.chance}.)`;

@@ -3,7 +3,7 @@
 import { computed } from 'vue';
 import { settingsQuery } from '@worldforge/core/settings';
 import WorldView from '../../components/WorldView.vue';
-import { ATLAS_URL } from '../../app/config';
+import { ATLAS_HERE, ATLAS_URL } from '../../app/config';
 import type { ViewLayer } from '../../worker/protocol';
 import type { StartScreen } from '../menus';
 
@@ -24,7 +24,7 @@ const atlasLink = computed(() => {
   const s = st.worldSettings;
   if (!s) return ATLAS_URL;
   const c = chosenSite.value;
-  return `${ATLAS_URL}?${settingsQuery(s)}${c ? `#9/${c.lat.toFixed(4)}/${c.lon.toFixed(4)}` : ''}`;
+  return `${ATLAS_URL}${settingsQuery(s)}${c ? `#9/${c.lat.toFixed(4)}/${c.lon.toFixed(4)}` : ''}`;
 });
 </script>
 
@@ -39,7 +39,7 @@ const atlasLink = computed(() => {
         <button v-for="l in (['fantasy', 'terrain', 'biomes'] as ViewLayer[])" :key="l" :class="{ on: ui.layer === l && !ui.deep }" @click="ui.deep && props.screen.toggleDeep(); ui.layer = l">{{ l[0].toUpperCase() + l.slice(1) }}</button>
         <button v-if="st.deepStarts.length" :class="{ on: ui.deep }" title="The caverns, tunnels and cities of the deep, where its peoples begin (U)" @click="props.screen.toggleDeep()">Underworld <kbd>U</kbd></button>
       </div>
-      <a :href="atlasLink" target="_blank" rel="noopener" class="more">Open this world in the atlas</a>
+      <a :href="atlasLink" :target="ATLAS_HERE ? undefined : '_blank'" rel="noopener" class="more">Open this world in the atlas</a>
       <label>Where to begin <input v-model="ui.filter" placeholder="Filter by name or realm" /></label>
       <ul class="sites">
         <li v-for="s in shown" :key="s.id" :class="{ on: s.id === ui.chosen }" @click="ui.chosen = s.id" @dblclick="screen.begin()">

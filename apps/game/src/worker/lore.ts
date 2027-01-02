@@ -19,7 +19,7 @@ import { HABITAT_LABEL, regionAt } from '@worldforge/core/nature/habitat';
 import { DANGER_WORD, bestiary } from '@worldforge/core/nature/bestiary';
 import { floraOf } from '@worldforge/core/nature/flora';
 import type { LocalPlant, LoreDoc, LoreKind, LoreSection } from './protocol';
-import { cap } from '../util';
+import { an, cap } from '../util';
 
 const yr = (y: number) => (y < 0 ? `${-y} before the reckoning` : `the year ${y}`);
 const GROUP_LABEL: Record<DoctrineGroup, string> = { head: 'Head of faith', clergy: 'Clergy', conversion: 'Conversion', others: 'Other faiths', death: 'The dead', marriage: 'Marriage' };
@@ -89,7 +89,7 @@ function faithLore(w: GeneratedWorld, of: string): LoreDoc | null {
   const people = f.cultures.reduce((s, k) => s + cultureInfo(ctx, k).people, 0);
   const fam = FAMILIES[f.langFamily];
   const birth = f.missionary
-    ? `${cap(f.name)} is a ${f.kind}, founded by the prophet ${f.prophet} in ${yr(f.founded)}.`
+    ? `${cap(f.name)} is ${an(f.kind)}, founded by the prophet ${f.prophet} in ${yr(f.founded)}.`
     : `${cap(f.name)} is the ancient ${f.kind} of the ${fam && fam.members.length > 1 ? `${fam.name} peoples` : peoples[0] ?? ''}, older than their memory; its holy words are in ${f.tongue}.`;
   const out: LoreSection[] = [];
   out.push({ title: 'The faith', need: 0, paras: [birth, f.cultures.length ? `It is kept by the ${listAnd(f.cultures.map((k) => CULTURES[k]?.name ?? ''))}, about ${fmtPeople(people)} souls. Its faithful call themselves ${f.adherents}; its priests are ${f.clergy}, its houses of worship ${f.temple}, its book ${f.scripture}, its sign ${f.symbol}.` : 'None of its peoples keep it now.', ...f.beliefs.slice(0, 2)] });

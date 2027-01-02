@@ -2,6 +2,7 @@
  * The realms' wars on the ground (docs/design/armies.md, stage A1; rules/war.ts, game/war/campaigns.ts): armies raised and marching, a battle, a
  * siege and its end, towns that change hands and what goes with them, a realm's end and its return, the peace, and saving.
  */
+import { spoken } from '../src/util';
 import * as W from '../src/rules/war';
 import type { MarketNode, RealmNode } from '../src/worker/protocol';
 import { checkSave } from '../src/game/migrate';
@@ -16,7 +17,7 @@ ok(W.armiesOf(0) === 0 && W.armiesOf(1) === 1 && W.armiesOf(100) === 3 && W.menO
   ok(f.won && f.b > f.a, 'five thousand beat one, whatever the luck, and lose less');
   ok(W.stormChance(5000, 70, 300) > W.stormChance(1000, 70, 300) && !W.stormToday(5000, 70, 300, 5, 0), 'the more men, the likelier the walls are carried; and not in the first days');
   ok(W.winter(10, 50) && !W.winter(190, 50) && W.winter(190, -50) && !W.winter(10, 5), 'winter is winter on each side of the world, and none in the south lands between');
-  ok(W.spoken('Kingdom of Ash') === 'the Kingdom of Ash' && W.spoken('the Free Commons of Holt') === 'the Free Commons of Holt' && W.spoken('Ruchsolek Raj') === 'Ruchsolek Raj', 'a realm as it is spoken of');
+  ok(spoken('Kingdom of Ash') === 'the Kingdom of Ash' && spoken('the Free Commons of Holt') === 'the Free Commons of Holt' && spoken('Ruchsolek Raj') === 'Ruchsolek Raj', 'a realm as it is spoken of');
 }
 
 /** Two realms on one road: three towns of Ash (the wanderer in the last), two of Birch, and one of Cole off to the side. */

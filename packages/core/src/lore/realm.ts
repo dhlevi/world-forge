@@ -13,7 +13,7 @@ import { COURT, cultureFolk, cultureId, cultureLabel, epithet, familyFirst, give
 import { buildWorldLore, type Claim, type Relation, type War, type WorldLore } from './world';
 import { DMath } from '../dmath';
 import { thousands } from '../format';
-import { cap } from '../lang/text';
+import { cap, spoken } from '../lang/text';
 
 export interface Person {
   given: string;
@@ -311,7 +311,7 @@ function succession(u: PolUnit, cul: string, home?: PolUnit): string {
   if (u.gov === 'city-state') return 'Elected by the guilds and the patrician families';
   if (u.gov === 'theocracy') return 'Elected by a conclave of the high clergy';
   if (u.gov === 'league') return 'A council of the members\' envoys; the presidency passes in turn';
-  if (u.gov === 'colony') return home ? `Appointed by ${home.ruler === 'King' ? 'the crown' : `the ${home.ruler}`} of ${home.name}` : 'Appointed from overseas';
+  if (u.gov === 'colony') return home ? `Appointed by ${home.ruler === 'King' ? 'the crown' : `the ${home.ruler}`} of ${spoken(home.name)}` : 'Appointed from overseas';
   const b = BUNDLE.get(cul);
   if (u.gov === 'tribal') return b?.tribalSuccession ?? 'Chosen by the elders from the ruling lineage';
   if (u.level === 4 && b?.electiveEmpire) return 'Elective: the greatest vassals choose the emperor';
@@ -364,7 +364,7 @@ export function realmDetails(c: Ctx, id: number): RealmDetails {
       const scul = other ? other.culture : u.culture;
       const sn = personName(scul, sf, r, sh ?? undefined);
       const living = r() < 0.85 ? '' : ' (died)';
-      spouse = other && sh ? `${sn.full} of ${sh.name}, of ${other.name}${living}` : `${sn.full}${r() < 0.5 ? `, of a noble house of ${u.seatName}` : ''}${living}`;
+      spouse = other && sh ? `${sn.full} of ${sh.name}, of ${spoken(other.name)}${living}` : `${sn.full}${r() < 0.5 ? `, of a noble house of ${u.seatName}` : ''}${living}`;
     }
     const children = ELECTED.has(u.gov) ? 0 : age < 18 ? 0 : Math.floor(r() * Math.min(7, (age - 14) / 4));
     let heir: string | undefined;
@@ -430,8 +430,8 @@ export function realmDetails(c: Ctx, id: number): RealmDetails {
   const wars = myWars.filter((w) => w.end === undefined).map(warView);
   const pastWars = myWars.filter((w) => w.end !== undefined).sort((a, b) => b.start - a.start).map(warView);
   const claimText = (cl: Claim) => cl.kind === 'throne'
-    ? `${cl.pretender?.name ?? 'A pretender'}, aged ${cl.pretender?.age ?? '?'}, claims the throne of ${units[cl.on].name} for the house overthrown in ${cl.since}; ${cl.text}`
-    : `${units[cl.by].name} claims ${units[cl.on].name}, ${cl.text}`;
+    ? `${cl.pretender?.name ?? 'A pretender'}, aged ${cl.pretender?.age ?? '?'}, claims the throne of ${spoken(units[cl.on].name)} for the house overthrown in ${cl.since}; ${cl.text}`
+    : `${cap(spoken(units[cl.by].name))} claims ${spoken(units[cl.on].name)}, ${cl.text}`;
   const myIds = new Set<number>([id, ...(u.gov === 'league' ? [] : chain.map((x) => x.id))]);
   const under = new Set<number>();
   if (isTop) {
@@ -575,17 +575,17 @@ export function realmDetails(c: Ctx, id: number): RealmDetails {
   const chronicle = buildChronicle(c, id, reigns, wars.concat(pastWars), r);
 
   // ---- Prose -------------------------------------------------------------------------------------
-  const govWord = u.gov === 'feudal' ? (u.parent >= 0 ? `${(u.title || LEVEL_NAME[u.level]).toLowerCase()} of ${liege!.name}` : (u.title || LEVEL_NAME[u.level]).toLowerCase()) : u.gov === 'tribal' ? (u.title || 'tribe').toLowerCase() : (u.title || u.gov).toLowerCase();
+  const govWord = u.gov === 'feudal' ? (u.parent >= 0 ? `${(u.title || LEVEL_NAME[u.level]).toLowerCase()} of ${spoken(liege!.name)}` : (u.title || LEVEL_NAME[u.level]).toLowerCase()) : u.gov === 'tribal' ? (u.title || 'tribe').toLowerCase() : (u.title || u.gov).toLowerCase();
   const tn = terrain.slice(0, 2).map((x) => x.name);
   const lands = tn.length ? `a land of ${tn.join(' and ')}${land.coastKm > 250 ? ' with a long coast' : land.coastKm > 40 ? ' by the sea' : ''}${land.highKm2 / area > 0.2 && !tn.includes('mountains') ? ', hemmed by mountains' : ''}` : '';
   const sents: string[] = [];
-  sents.push(`${cap(u.name)} is a ${word} ${govWord} of about ${fmtPeople(u.people)} people${lands ? `, ${lands}` : ''}.`);
+  sents.push(`${cap(spoken(u.name))} is a ${word} ${govWord} of about ${fmtPeople(u.people)} people${lands ? `, ${lands}` : ''}.`);
   if (ruler && !ruler.heldBy && !ruler.council && now) sents.push(`${cap(ELECTED.has(u.gov) ? 'It has been led' : 'It has been ruled')} since ${now.from} by the ${listAnd(ruler.traits.map((x) => x.toLowerCase()))} ${now.styled}${ruler.house && !familyFirst(cul) ? ` of ${ruler.house.name}` : ''}.`);
-  else if (ruler?.heldBy !== undefined) sents.push(`It is held in person by the ${liege!.ruler} of ${liege!.name}.`);
+  else if (ruler?.heldBy !== undefined) sents.push(`It is held in person by the ${liege!.ruler} of ${spoken(liege!.name)}.`);
   if (cultures.length) sents.push(`Its people are mostly ${cultures[0].name}${cultures[1] && cultures[1].pct > 12 ? `, with many ${cultures[1].name}` : ''}, and keep ${state.sect.name}.`);
-  if (wars.length && isTop) sents.push(`It is at war with ${listAnd(wars.flatMap((w) => w.enemies).slice(0, 3).map((x) => units[x].name))}.`);
-  else if (rivals.length && isTop) sents.push(`Its old rival is ${rivals[0].name}.`);
-  if (allies.length && isTop) sents.push(`It stands allied with ${listAnd(allies.slice(0, 3).map((x) => x.name))}.`);
+  if (wars.length && isTop) sents.push(`It is at war with ${listAnd(wars.flatMap((w) => w.enemies).slice(0, 3).map((x) => spoken(units[x].name)))}.`);
+  else if (rivals.length && isTop) sents.push(`Its old rival is ${spoken(rivals[0].name)}.`);
+  if (allies.length && isTop) sents.push(`It stands allied with ${listAnd(allies.slice(0, 3).map((x) => spoken(x.name)))}.`);
   if (econ.exports.length) sents.push(`It sends ${listAnd(econ.exports.slice(0, 3).map(goodName))} abroad, and is known for ${econ.special[0]}.`);
 
   const d: RealmDetails = {
@@ -617,7 +617,7 @@ function nativeTitles(u: PolUnit): { nativeName: string; nativeRuler: string } {
 }
 
 function governmentText(u: PolUnit, liege: PolUnit | null, cul: string): string {
-  const v = liege ? ` Vassal of ${liege.name}.` : '';
+  const v = liege ? ` Vassal of ${spoken(liege.name)}.` : '';
   switch (u.gov) {
     case 'republic': return `A republic of merchant families, led by a ${u.ruler}.${v}`;
     case 'city-state': return `A free city ruling itself and its hinterland, led by a ${u.ruler}.${v}`;
@@ -626,7 +626,7 @@ function governmentText(u: PolUnit, liege: PolUnit | null, cul: string): string 
     case 'league': return `A loose union of independent realms for trade and defence, governed by a ${u.ruler}.`;
     case 'tribal': return `${BUNDLE.get(cul)?.tribalGov ?? 'A chiefdom of kin and lineages'} under a ${u.ruler}.${v}`;
     case 'colony': return `A colony established across the sea or land, governed by a ${u.ruler} for its masters.${v}`;
-    default: return u.level === 4 ? `An empire of many realms under a ${u.ruler}.` : liege ? `A fief held from ${liege.name} by its ${u.ruler}.` : `An independent ${LEVEL_NAME[u.level].toLowerCase()} under a ${u.ruler}.`;
+    default: return u.level === 4 ? `An empire of many realms under a ${u.ruler}.` : liege ? `A fief held from ${spoken(liege.name)} by its ${u.ruler}.` : `An independent ${LEVEL_NAME[u.level].toLowerCase()} under a ${u.ruler}.`;
   }
 }
 
@@ -646,7 +646,7 @@ function buildChronicle(c: Ctx, id: number, reigns: Reign[], wars: WarView[], r:
     : u.gov === 'theocracy' ? `The ${u.ruler} took the rule of ${u.seatName} in the name of the faith`
     : u.gov === 'colony' ? `Settlers from ${liege?.name ?? 'overseas'} founded ${u.seatName}`
     : u.gov === 'tribal' ? `The clans gathered under ${first?.styled ?? 'a great chief'} at ${u.seatName}`
-    : u.level === 4 ? `${first?.styled ?? 'The first emperor'} was proclaimed ${u.ruler}${kidsNames.length >= 2 ? ` after uniting ${kidsNames[0].name} and ${kidsNames[1].name}` : ''}`
+    : u.level === 4 ? `${first?.styled ?? 'The first emperor'} was proclaimed ${u.ruler}${kidsNames.length >= 2 ? ` after uniting ${spoken(kidsNames[0].name)} and ${spoken(kidsNames[1].name)}` : ''}`
     : u.level === 3 ? `${first?.styled ?? 'The first king'} was crowned at ${u.seatName}, founding ${name}`
     : `${first?.styled ?? 'The first lord'} was granted ${name}`;
   out.push({ year: f, text: founding, kind: 'founding' });
@@ -671,7 +671,7 @@ function buildChronicle(c: Ctx, id: number, reigns: Reign[], wars: WarView[], r:
   // Marriages and alliances of today.
   const isTop = u.parent < 0;
   for (const [b, rel] of isTop || u.gov === 'league' ? L.relations.get(u.gov === 'league' ? -1 : id) ?? [] : []) {
-    if (rel.kind === 'alliance') out.push({ year: rel.since, text: `${rel.married ? 'A marriage sealed an alliance' : `An alliance (${rel.note})`} with ${units[b].name}`, kind: 'alliance' });
+    if (rel.kind === 'alliance') out.push({ year: rel.since, text: `${rel.married ? 'A marriage sealed an alliance' : `An alliance (${rel.note})`} with ${spoken(units[b].name)}`, kind: 'alliance' });
   }
   // Vassals gained.
   for (const v of kidsNames.slice(0, 6)) {
@@ -682,9 +682,9 @@ function buildChronicle(c: Ctx, id: number, reigns: Reign[], wars: WarView[], r:
   }
   if (liege) {
     const j = L.joined(id);
-    if (j.how !== 'held by the ruler in person' && j.year > f) out.push({ year: j.year, text: `Came under ${liege.name} by ${j.how}`, kind: 'vassal' });
+    if (j.how !== 'held by the ruler in person' && j.year > f) out.push({ year: j.year, text: `Came under ${spoken(liege.name)} by ${j.how}`, kind: 'vassal' });
   }
-  if (u.league >= 0) out.push({ year: Math.max(f, L.founded(u.league)), text: `Joined ${units[u.league].name}`, kind: 'alliance' });
+  if (u.league >= 0) out.push({ year: Math.max(f, L.founded(u.league)), text: `Joined ${spoken(units[u.league].name)}`, kind: 'alliance' });
   // The world's great events.
   for (const e of L.events) {
     if (e.year < f || (e.oldWorld && u.nw && u.gov !== 'colony')) continue;

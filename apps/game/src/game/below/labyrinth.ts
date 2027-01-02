@@ -30,7 +30,7 @@ import { moneyWords } from '../quests/words';
 import { callName } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
 import type { PlacedPerson } from '../../worker/protocol';
-import { cap, cheb } from '../../util';
+import { an, cap, cheb } from '../../util';
 
 /** The keeper's fee to go in, and the city's purse for coming out from the heart (copper). */
 export const LAB_FEE = 30, LAB_PURSE = 500;
@@ -335,7 +335,7 @@ export class Labyrinths {
       pickd.p.keeperOf = { site, slot };
       const trade = pickd.p.trade;
       pickd.p.trade = 'keeper of the labyrinth';
-      this.g.say(`Word goes round the town: ${pickd.p.name}, ${/^[aeiou]/.test(trade) ? 'an' : 'a'} ${trade}, is to keep the labyrinth's gate in the place of ${k.name}, who is dead.`);
+      this.g.say(`Word goes round the town: ${pickd.p.name}, ${an(trade)}, is to keep the labyrinth's gate in the place of ${k.name}, who is dead.`);
       done = true;
     }
     if (done) this.s.people.reask();

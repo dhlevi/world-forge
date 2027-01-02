@@ -31,7 +31,7 @@ import { armsFactor, wearFactor } from '../actors/items/stuff';
 import type { MeleeDef } from '../actors/items/defs';
 import type { AnimalSize } from '@worldforge/core/local/fauna';
 import type { BeastFight, NaturalBlow } from './beasts';
-import { cap, clamp } from '../util';
+import { an, cap, clamp } from '../util';
 
 export type Stance = 'aggressive' | 'balanced' | 'defensive';
 export const STANCES: Stance[] = ['aggressive', 'balanced', 'defensive'];
@@ -322,7 +322,7 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
   const main = wounds[wounds.length - 1];
   const deeper = wounds.filter((w) => w !== main && h.partOf(w.part)?.inside);
   let text = `${t.asleep ? `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)} lies helpless. ` : t.unaware ? `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)} never sees it coming. ` : ''}You ${verb} ${t.name} on the ${part.name}`;
-  if (main) text += main.ruin ? (part.sever ? `, and cut it off.` : `: it is ruined.`) : `: ${/^[aeiou]/.test(h.woundWords(main)) ? 'an' : 'a'} ${h.woundWords(main)}.`;
+  if (main) text += main.ruin ? (part.sever ? `, and cut it off.` : `: it is ruined.`) : `: ${an(h.woundWords(main))}.`;
   else text += '.';
   if (deeper.length) text += ` The blow goes deep, into ${t.its ?? 'its'} ${deeper.map((w) => h.partOf(w.part)?.name ?? w.part).join(' and ')}.`;
   if (baned) text += baned === 'silver' ? ' The silver bites, and the flesh smokes about the wound.' : baned === 'iron' ? ' The iron burns where it goes in.' : ` The fire catches; ${t.it ?? 'it'} shrieks and flinches from it.`;
@@ -410,7 +410,7 @@ export function beastStrikes(beast: { name: string; fight: BeastFight; health: H
   if (blow.venom && wounds.length) h.envenom(blow.venom);
   const main = wounds[wounds.length - 1];
   const glanced = glance < 1 ? ' It gets past your guard.' : '';
-  const words = main ? (main.ruin ? (h.partOf(main.part)?.sever ? `, tearing it away` : `, ruining it`) : `: ${/^[aeiou]/.test(h.woundWords(main)) ? 'an' : 'a'} ${h.woundWords(main)}`) : '';
+  const words = main ? (main.ruin ? (h.partOf(main.part)?.sever ? `, tearing it away` : `, ruining it`) : `: ${an(h.woundWords(main))}`) : '';
   return { text: `${who} ${does}${words}.${glanced}`, tip, hit: true, wounds, seconds: blow.seconds, killed: h.dead };
 }
 

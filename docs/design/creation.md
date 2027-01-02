@@ -6,7 +6,7 @@ led before play begins, and their traits and skills at the start. Part of the ch
 **Proposed** (a suggestion to agree or change).
 
 *Built (a first pass, rough screens): every step below, the quick start, the starting map from
-the life led, and the character sheet; see the README. The numbers are first guesses, listed under
+the life led, and the character sheet; see the guide. The numbers are first guesses, listed under
 "Numbers used for now" at the end.*
 
 ## The steps

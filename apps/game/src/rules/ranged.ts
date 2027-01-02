@@ -34,7 +34,10 @@ import type { ItemDef, ThrowDef } from '../actors/items/defs';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import type { AnimalSize } from '@worldforge/core/local/fauna';
 import { aimMod, type Target } from './combat';
-import { chebXY, clamp } from '../util';
+import { an, chebXY, clamp } from '../util';
+
+/** A missile through a wall of wind is turned aside so often. */
+const WIND_TURNS = 0.75;
 
 /** One way of loosing a missile: a weapon and what it shoots, or a thing thrown. */
 export interface Missile {
@@ -122,7 +125,7 @@ export function missilesOf(inv: Inventory): Missile[] {
     seen.add(it.def);
     const blade = t.kind !== 'bruise';
     out.push({
-      how: 'throw', launcher: null, item: it, name: `Throw ${it.qty > 1 ? (/^[aeiou]/.test(itemName({ ...it, qty: 1 })) ? 'an' : 'a') : 'your'} ${itemName({ ...it, qty: 1 })}`, skill: 'throwing', kind: t.kind, sev: t.sev, deep: t.kind === 'stab' ? 0.45 : t.kind === 'cut' ? 0.2 : 0.25,
+      how: 'throw', launcher: null, item: it, name: `Throw ${it.qty > 1 ? an(itemName({ ...it, qty: 1 })) : `your ${itemName({ ...it, qty: 1 })}`}`, skill: 'throwing', kind: t.kind, sev: t.sev, deep: t.kind === 'stab' ? 0.45 : t.kind === 'cut' ? 0.2 : 0.25,
       range: t.range, max: Math.round(t.range * 2.2), seconds: t.seconds + (it.loc?.at === 'hand' ? 0 : 0.8), breaks: FRAGILE.has(it.def) ? 1 : 0, lodges: blade ? (t.kind === 'stab' ? 0.5 : 0.3) : 0,
     });
   }
@@ -251,7 +254,7 @@ export function fire(a: Actor, m: Missile, w: FireWorld, from: [number, number],
   const path = lineOfFire(from[0], from[1], to[0], to[1], m.max);
   const what = m.how === 'shoot' ? (m.item.def === 'stone' ? 'the stone' : `the ${itemName({ ...m.item, qty: 1 })}`) : `the ${itemName({ ...m.item, qty: 1 })}`;
   const opener = m.how === 'shoot'
-    ? (m.item.def === 'stone' ? `You sling a stone at ${target?.t.name ?? 'it'}` : `You loose ${/^[aeiou]/.test(itemName({ ...m.item, qty: 1 })) ? 'an' : 'a'} ${itemName({ ...m.item, qty: 1 })} at ${target?.t.name ?? 'it'}`)
+    ? (m.item.def === 'stone' ? `You sling a stone at ${target?.t.name ?? 'it'}` : `You loose ${an(itemName({ ...m.item, qty: 1 }))} at ${target?.t.name ?? 'it'}`)
     : `You throw your ${itemName({ ...m.item, qty: 1 })} at ${target?.t.name ?? 'it'}`;
   let r: ReturnType<typeof check> | null = null;
   let tip = '';
@@ -280,7 +283,7 @@ export function fire(a: Actor, m: Missile, w: FireWorld, from: [number, number],
       }
     }
     // A wall of wind turns it aside (Stage M14).
-    if (w.windAt?.(x, y) && rng() < 0.75) return done('A wall of wind catches it and flings it aside.', [x, y]);
+    if (w.windAt?.(x, y) && rng() < WIND_TURNS) return done('A wall of wind catches it and flings it aside.', [x, y]);
     if (i >= missLand) return done(i - 1 >= 0 && missLand <= path.length ? 'It misses, and flies on to land beyond.' : 'It misses.', [x, y]);
     if (!isTarget) {
       const b = w.beastAt(x, y);
@@ -322,7 +325,7 @@ function hitBeast(a: Actor, m: Missile, b: { id: string; t: Target }, aim: strin
   const main = wounds[wounds.length - 1];
   const deeper = wounds.filter((w) => w !== main && h.partOf(w.part)?.inside);
   let text = `${opener}. ${lead === 'It strikes' ? `It takes ${beastName} in the ${part.name}` : `${lead}, in the ${part.name}`}`;
-  if (main) text += main.ruin ? (part.sever ? ', and takes it off.' : ': it is ruined.') : `: ${/^[aeiou]/.test(h.woundWords(main)) ? 'an' : 'a'} ${h.woundWords(main)}.`;
+  if (main) text += main.ruin ? (part.sever ? ', and takes it off.' : ': it is ruined.') : `: ${an(h.woundWords(main))}.`;
   else text += '.';
   if (deeper.length) text += ` It goes deep, into the ${deeper.map((w) => h.partOf(w.part)?.name ?? w.part).join(' and ')}.`;
   const lodged = !h.dead && rng() < m.lodges;

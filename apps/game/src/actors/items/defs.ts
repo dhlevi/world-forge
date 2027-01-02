@@ -11,6 +11,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { an, cap } from '../../util';
 import containers from '../../data/items/containers.json';
 import { WEAR_SHAPE } from '@worldforge/core/local/figures';
 import clothing from '../../data/items/clothing.json';
@@ -411,7 +412,7 @@ function beastHides(): unknown[] {
       id: hideId(s), name: `${s.name} ${pelt ? 'pelt' : 'hide'}`, plural: `${s.name} ${pelt ? 'pelts' : 'hides'}`, kind: 'goods',
       weight: HIDE_KG[s.size], bulk: Math.max(0.3, Math.round(HIDE_KG[s.size] * 2 * 10) / 10), size: s.size === 'huge' ? 'large' : s.size === 'large' ? 'medium' : 'small',
       value: HIDE_VALUE[s.size], durable: false,
-      about: `The ${pelt ? 'pelt' : 'hide'} of a ${s.name}, untanned and scraped clean. A ${pelt ? 'furrier' : 'tanner'} pays for good ones.`,
+      about: `The ${pelt ? 'pelt' : 'hide'} of ${an(s.name)}, untanned and scraped clean. A ${pelt ? 'furrier' : 'tanner'} pays for good ones.`,
     };
   });
 }
@@ -433,9 +434,9 @@ function fishItems(): unknown[] {
     const base = { kind: 'food', uses, useWord: 'portions', size, durable: false, bulk: Math.max(0.2, Math.round(kg * 1.5 * 10) / 10) };
     const value = Math.max(1, Math.round(1 + kg));
     return [
-      { ...base, id: ids.raw, name: f.name, plural: f.plural, weight: kg, value, sold: ['market'], food: { kcal: FISH_KCAL, verb: `eat some of the ${f.name}`, raw: true }, about: `A ${f.name}, as it came from the water. Gut it before you roast it.` },
-      { ...base, id: ids.gutted, name: `gutted ${f.name}`, plural: `gutted ${f.plural}`, weight: Math.round(kg * 0.85 * 100) / 100, value, food: { kcal: FISH_KCAL, verb: `eat some of the ${f.name}`, raw: true }, about: `A ${f.name}, gutted and cleaned, ready for the fire.` },
-      { ...base, id: ids.roast, name: `roast ${f.name}`, plural: `roast ${f.plural}`, weight: Math.round(kg * 0.75 * 100) / 100, value: value + 1, food: { kcal: ROAST_FISH_KCAL, verb: `eat some of the roast ${f.name}` }, about: `A ${f.name} roasted over a fire.` },
+      { ...base, id: ids.raw, name: f.name, plural: f.plural, weight: kg, value, sold: ['market'], food: { kcal: FISH_KCAL, verb: `eat some of the ${f.name}`, raw: true }, about: `${cap(an(f.name))}, as it came from the water. Gut it before you roast it.` },
+      { ...base, id: ids.gutted, name: `gutted ${f.name}`, plural: `gutted ${f.plural}`, weight: Math.round(kg * 0.85 * 100) / 100, value, food: { kcal: FISH_KCAL, verb: `eat some of the ${f.name}`, raw: true }, about: `${cap(an(f.name))}, gutted and cleaned, ready for the fire.` },
+      { ...base, id: ids.roast, name: `roast ${f.name}`, plural: `roast ${f.plural}`, weight: Math.round(kg * 0.75 * 100) / 100, value: value + 1, food: { kcal: ROAST_FISH_KCAL, verb: `eat some of the roast ${f.name}` }, about: `${cap(an(f.name))} roasted over a fire.` },
     ];
   });
 }

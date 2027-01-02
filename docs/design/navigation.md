@@ -9,7 +9,7 @@ change).
 
 *Built so far (the travel map's base): the three scales, routes by chunk with costs by ground and
 slope, travel with the clock running and stopping for arrival, the player, dusk and placeholder
-events, and zooming in; see the README.*
+events, and zooming in; see the guide.*
 
 **Decided.**
 

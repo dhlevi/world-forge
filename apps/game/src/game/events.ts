@@ -37,7 +37,7 @@ import { tieKey } from '../actors/creation/hooks';
 import type { Resident } from '../world/population';
 import type { PlacedPerson, RouteStep, Spot } from '../worker/protocol';
 import { lookFor } from '../worker/people';
-import { bearing, chebXY, compassWord } from '../util';
+import { an, bearing, chebXY, compassWord } from '../util';
 import { type Quest, type QuestOption } from './quests';
 import type { PlaySession } from './session';
 import type { EventKindDef } from './events/kind';
@@ -409,7 +409,7 @@ export class Events {
 
   /** What is left of it when its people have gone (game/events/traces.ts). */
   private leaves(e: EventData): void {
-    const x = e.people[0], r = x && this.resident(x.p.id), at = r ? { x: r.x, y: r.y } : x?.p.home, tr = this.s.traces, who = x && `${/^[aeiou]/.test(x.p.trade) ? 'an' : 'a'} ${x.p.trade} called ${x.p.given}`;
+    const x = e.people[0], r = x && this.resident(x.p.id), at = r ? { x: r.x, y: r.y } : x?.p.home, tr = this.s.traces, who = x && `${an(x.p.trade)} called ${x.p.given}`;
     if (!at || !x) return;
     switch (e.kind) {
       case 'cart': return e.mended ? tr.clear(e.left ?? '') : tr.release(e.left ?? '');

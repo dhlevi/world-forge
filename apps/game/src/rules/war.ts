@@ -59,9 +59,6 @@ export function winter(doy: number, lat: number): boolean {
   return Math.abs(lat) > WINTER_LAT && (d >= 320 || d < 65);
 }
 
-/** A realm's name as it is spoken of in a sentence ("the Kingdom of Ash", "Ruchsolek Raj"). */
-export const spoken = (name: string): string => (/ of /.test(name) && !/^the /i.test(name) ? `the ${name}` : name);
-
 /** At the peace, each town taken is given back by this chance: by the side that had the better of it, and by the other. */
 export const GIVEN_BACK = { better: 0.5, worse: 0.9 };
 /** What brings the peace on, added to each month's chance: a third of a realm's towns gone, and a realm bled white. */

@@ -13,7 +13,7 @@ import type { EventKind } from './events';
 import { KINDS } from '../rules/menace';
 import { KEYS } from '../rules/cataclysm';
 import type { CataclysmKind } from '../rules/cataclysm-kinds';
-import { cap, DAY } from '../util';
+import { an, cap, DAY } from '../util';
 import { needsMet, passDays } from './meanwhile';
 import type { PlaySession } from './session';
 import type { Menace } from './story/menaces';
@@ -85,7 +85,7 @@ export class Testing {
       },
       {
         name: 'The fey', now: !s.fey.here ? 'There are none in a world of humankind alone.' : `Seelie ${Math.round(s.fey.d.seelie)}, Unseelie ${Math.round(s.fey.d.unseelie)}. Bargains: ${s.fey.d.deals.length}.`,
-        trials: !s.fey.here ? [] : [...(Object.keys(FEY) as FeyKind[]).map((k) => ({ id: `fey:${k}`, label: `Meet ${/^[aeiou]/.test(k) ? 'an' : 'a'} ${s.fey.formOf(`fey:${k}`)!.name}`, why: s.state.mode === 'local' ? null : 'Go down to the ground first.' })),
+        trials: !s.fey.here ? [] : [...(Object.keys(FEY) as FeyKind[]).map((k) => ({ id: `fey:${k}`, label: `Meet ${an(s.fey.formOf(`fey:${k}`)!.name)}`, why: s.state.mode === 'local' ? null : 'Go down to the ground first.' })),
           ...(['seelie', 'unseelie'] as const).flatMap((c) => [50, 0, -50].map((n) => ({ id: `fey:${c}:${n}`, label: `${cap(c)} regard ${n}` }))), ...(['seelie', 'unseelie'] as const).map((c) => ({ id: `fey:hall:${c}`, label: `A village of the ${cap(c)}, about you`, why: s.state.mode === 'local' && s.game.z === null ? null : 'Go down to the open ground first.' })), { id: 'fey:kept', label: 'Let a year and a day be up', why: s.fey.d.deals.some((x) => !x.over) ? null : 'You have no word to keep.' }],
       },
       {

@@ -20,10 +20,10 @@ import { Inventory } from '../../actors/items/inventory';
 import { itemDef } from '../../actors/items/defs';
 import { makeItem, type Item } from '../../actors/items/item';
 import { altsOf, BUILDINGS, FUEL, HEARTH_C, HEARTH_H, HEARTH_MOST, HEARTH_SHARE, HOUSE_C, PIECES, type PieceKind } from '../../rules/homestead';
-import { cap, chebXY } from '../../util';
+import { an, cap, chebXY } from '../../util';
 import type { TileAction } from '../field/fieldcraft';
 import type { BuildPlan, Homesteads } from './homestead';
-import { an, materialName, needWords, skillWord, toolWords } from './homestead-words';
+import { materialName, needWords, skillWord, toolWords } from './homestead-words';
 import type { PlaySession } from '../session';
 
 /** A piece standing in a house: its kind and tile; a hearth's fire: the hours left in it, and when that was reckoned. */
@@ -122,7 +122,7 @@ export class HomePieces {
     const g = this.g, a = this.s.player!, k = PIECES[kind], h = this.homes.houseAt(x, y)!;
     // A carpenter's bench of one's own, or a banker, beside: quicker and easier.
     const bench = k.skill === 'carpentry' ? 'carpenter' : 'mason', helped = this.benchesBeside().includes(bench);
-    const r = await this.s.field.work(Math.round(k.hours * 3600 * this.tool(k)! * (helped ? 0.75 : 1)), `Making a ${k.name}`, { key: `piece:${kind}:${x},${y}` });
+    const r = await this.s.field.work(Math.round(k.hours * 3600 * this.tool(k)! * (helped ? 0.75 : 1)), `Making ${an(k.name)}`, { key: `piece:${kind}:${x},${y}` });
     if (!r.done) return '';
     const late = this.whyNot(kind, x, y);
     if (late) return late;

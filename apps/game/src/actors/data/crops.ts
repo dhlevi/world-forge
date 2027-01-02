@@ -103,7 +103,7 @@ export function cropItems(): unknown[] {
     if (c.kind === 'spice') out.push({ id: c.gives, name: `pinch of ${c.name}`, plural: `pinches of ${c.name}`, kind: 'goods', weight: 0.02, bulk: 0.04, size: 'tiny', value: SPICE_VALUE[c.id], stack: 40, durable: false, about: `${cap(c.name)}, dried: for the pot, or for the merchants.` });
     else if (c.kind !== 'fibre') {
       const [name, plural, kg, kcal] = FOODS[c.id];
-      out.push({ id: c.id, name, plural, kind: 'food', weight: kg, bulk: Math.max(0.1, Math.round(kg * 16) / 10), size: kg >= 1 ? 'small' : 'tiny', value: 1, stack: kg >= 1 ? 4 : 20, food: { kcal, ...(kcal < 260 ? { water: Math.min(0.3, Math.round(kg * 7) / 10) } : {}), verb: /dried|beans/.test(name) ? `chew a mouthful of the hard ${c.name}` : `eat a ${name.replace(/^(cob|head) of /, '')}${c.kind === 'fruit' ? '' : ' raw'}` }, durable: false, sold: ['market'], ...(c.saves || c.kind === 'fruit' ? {} : { about: `To eat, or to sow: one ${/^pouch/.test(name) ? 'pouch' : name.split(' ')[0]} to each pace of ground.` }) });
+      out.push({ id: c.id, name, plural, kind: 'food', weight: kg, bulk: Math.max(0.1, Math.round(kg * 16) / 10), size: kg >= 1 ? 'small' : 'tiny', value: 1, stack: kg >= 1 ? 4 : 20, food: { kcal, ...(kcal < 260 ? { water: Math.min(0.3, Math.round(kg * 7) / 10) } : {}), verb: /dried|beans/.test(name) ? `chew a mouthful of the hard ${c.name}` : `eat ${an(name.replace(/^(cob|head) of /, ''))}${c.kind === 'fruit' ? '' : ' raw'}` }, durable: false, sold: ['market'], ...(c.saves || c.kind === 'fruit' ? {} : { about: `To eat, or to sow: one ${/^pouch/.test(name) ? 'pouch' : name.split(' ')[0]} to each pace of ground.` }) });
     }
   }
   return out;
@@ -116,3 +116,4 @@ export function cropRecipes(): unknown[] {
     tools: [{ any: ['flail'], makeshift: ['stick', 'pole', 'staff'] }], simple: true, about: 'The ears beaten from the straw, and the chaff thrown to the wind.', outputs: [{ item: c.seed, qty: 8, fine: 9 }, { item: 'straw', qty: 2 }],
   }));
 }
+import { an } from '../../util';

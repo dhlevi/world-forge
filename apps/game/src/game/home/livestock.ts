@@ -24,7 +24,7 @@ import { Health, type HealthData } from '../../actors/health';
 import type { FieldDay } from '../../rules/farming';
 import { HOME_R } from '../../rules/homestead';
 import { BROWSED, condition, DUNG_MOST, eats, feedOf, GRASS, grassGrowth, GROWS, HATCH, LED_MOST, LOOSE_EGGS, MATE_COND, MATES, RETURNS, STOCK, STRAYS, type Beast, type Pen, type StockId, type StockKind } from '../../rules/husbandry';
-import { chebXY, DAY } from '../../util';
+import { an, chebXY, DAY } from '../../util';
 import type { Animal } from '../../world/fauna';
 import { dayOfYear, seasonOf } from '../weather/calendar';
 import type { Homestead } from './homestead';
@@ -273,7 +273,7 @@ export class Livestock {
       this.list = this.list.filter((q) => q !== b);
       this.live.delete(b.id);
       s.fauna.gone.delete(`own:${b.id}`);
-      this.tell(`You have lost a ${this.name(b)}: killed.`, b.led || this.near() !== undefined);
+      this.tell(`You have lost ${an(this.name(b))}: killed.`, b.led || this.near() !== undefined);
     }
     const h = out ? this.near() : undefined;
     // The pens, when something has been built, and each hour.

@@ -4,6 +4,7 @@
  * then the camps and fires, the air and the weather on the wanderer, needs and health, the light
  * carried, and death. Kept apart from the session, which calls them.
  */
+import { an } from '../util';
 import type { PlaySession } from './session';
 import { background } from '../app/errors';
 import { FOOT_SIGHT_M } from './discovery';
@@ -96,7 +97,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   if (game.z === null && !aboard) ps.survey.from(game.px, game.py, FOOT_SIGHT_M, 5);
   const sk = ps.player?.get(Skills);
   for (const sn of ps.snares.run(ps.fauna, game, Math.max(sk?.effective('trapping') ?? 0, (sk?.effective('survival') ?? 0) * 0.6), (x, y) => ps.traps.fenceBoost(x, y))) {
-    if (game.isVisible(sn.x, sn.y) && game.z === null) game.say(`Your snare catches a ${SPECIES_BY_ID.get(sn.caught ?? '')?.name ?? 'beast'}.`);
+    if (game.isVisible(sn.x, sn.y) && game.z === null) game.say(`Your snare catches ${an(SPECIES_BY_ID.get(sn.caught ?? '')?.name ?? 'beast')}.`);
   }
   // Bait taken from a snare in sight is seen taken.
   for (const sn of ps.snares.list) if (sn.baitTaken && game.time - sn.baitTaken.at < 5 && game.isVisible(sn.x, sn.y)) {

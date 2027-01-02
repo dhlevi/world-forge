@@ -13,7 +13,7 @@ import { Inventory } from '../../actors/items/inventory';
 import { readyWeapon } from '../../rules/combat';
 import { callName, isWatch } from '../../world/folk-fight';
 import type { PlaySession } from '../session';
-import { cap, cheb } from '../../util';
+import { an, cap, cheb } from '../../util';
 
 /** Within this many tiles, and in sight, folk notice a blade drawn. */
 const NOTICE = 8;
@@ -95,7 +95,7 @@ export class ArmsDrawn {
     for (const r of seen) {
       if (g.time - (this.noted.get(r.p.id) ?? -1e9) < 3600) continue;
       this.noted.set(r.p.id, g.time);
-      this.s.people.opinions.add(r.p.id, r.p.name, `walked about with ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} drawn`, SEEN_REGARD, g.time, 3, false);
+      this.s.people.opinions.add(r.p.id, r.p.name, `walked about with ${an(what)} drawn`, SEEN_REGARD, g.time, 3, false);
       if (!isWatch(r) && this.noted.size % 3 === 1) g.say(`${cap(callName(r, this.s.people.opinions))} eyes your ${what} and steps out of your way.`);
     }
     // The watch: told to put it away; ignored a minute and more, told again, and the town thinks the worse.

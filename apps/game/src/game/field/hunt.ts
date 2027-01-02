@@ -20,7 +20,7 @@ import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { check, DC, type Grade, type Mod } from '../../actors/checks';
 import { Skills } from '../../actors/components/index';
 import type { AnimalGroup, RouteStep } from '../../worker/protocol';
-import { bearing, compassWord, numWord } from '../../util';
+import { an, bearing, compassWord, numWord } from '../../util';
 import type { PlaySession } from '../session';
 
 /** Signs of game marked on the travel map. */
@@ -222,7 +222,7 @@ export class Hunting {
   /** A sign in words: "the tracks of three red deer, a couple of hours old". */
   signWords(sg: GameSign): string {
     const sp = SPECIES_BY_ID.get(sg.species);
-    const who = !sp ? 'some beast' : sg.n === 1 ? `a ${sp.name}` : `${numWord(sg.n)} ${sp.plural}`;
+    const who = !sp ? 'some beast' : sg.n === 1 ? `${an(sp.name)}` : `${numWord(sg.n)} ${sp.plural}`;
     return `the tracks of ${who}, ${hoursWords(this.g.time - sg.made)}`;
   }
 
@@ -287,7 +287,7 @@ export class Hunting {
     this.s.fauna.pin(gr, g);
     // Read at once about the hunter, the further the better the tracker (any age: the trail is older at this end).
     this.mark(`animal:${gr.id}`, sp.id, g.px, g.py, takenUpRead(this.level()), 0);
-    this.s.say(`You take up the trail of ${sg.n === 1 ? `a ${sp.name}` : `the ${sp.plural}`}: it leads off ${way(at[0] - g.px, at[1] - g.py)}. (Right-click a track to follow it.)`);
+    this.s.say(`You take up the trail of ${sg.n === 1 ? `${an(sp.name)}` : `the ${sp.plural}`}: it leads off ${way(at[0] - g.px, at[1] - g.py)}. (Right-click a track to follow it.)`);
     this.s.redraw();
   }
 

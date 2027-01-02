@@ -27,7 +27,7 @@ import { CULTURES } from '@worldforge/core/names/cultures';
 import { check, DC } from '../../actors/checks';
 import { Inventory } from '../../actors/items/inventory';
 import { makeItem } from '../../actors/items/item';
-import { bearing, cap, cheb, compassWord } from '../../util';
+import { an, bearing, cap, cheb, compassWord } from '../../util';
 import { lookFor } from '../../worker/people';
 import type { PlacedPerson, Spot } from '../../worker/protocol';
 import type { Presence } from '../../world/fauna';
@@ -281,7 +281,7 @@ function come(e: QuestEngine, q: Quest, k: QTask, w: NonNullable<QTask['waves']>
   if (foes.species) {
     if (!placeBeasts(e.s, beastsId(q, k, i), foes.species, k.spot!, foes.n)) return;
     const sp = SPECIES_BY_ID.get(foes.species);
-    text = foes.n > 1 ? `Eyes in the dark: ${num(foes.n)} ${sp?.plural ?? 'beasts'}, close by.` : `Something moves in the dark, close by: a ${sp?.name ?? 'beast'}.`;
+    text = foes.n > 1 ? `Eyes in the dark: ${num(foes.n)} ${sp?.plural ?? 'beasts'}, close by.` : `Something moves in the dark, close by: ${an(sp?.name ?? 'beast')}.`;
   } else {
     const list = Array.from({ length: foes.n }, (_, j) => someone(e, `${q.id}:${k.id}`, `raider${i}`, j, 'outlaw', { x: at.x + (j % 3) - 1, y: at.y + 1 + (j % 2), z: null }, { outlaw: true }));
     const got: Resident[] = [];

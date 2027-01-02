@@ -19,6 +19,7 @@
  */
 import { ALL_METALS, POOR_METALS, type Mix } from '../../actors/items/coin';
 import { Inventory, type Coinage } from '../../actors/items/inventory';
+import { spoken } from '../../util';
 import { moneyText } from '../../actors/components/index';
 import type { Actor } from '../../actors/actor';
 import type { Game } from '../game';
@@ -166,7 +167,7 @@ export class Coins implements Coinage {
   /** Whose coin a mint's is, for a coin of any metal ("struck in the Kingdom of Varn"). */
   struck(mint: string): string {
     const r = this.s.realms.realm(Coins.realmOf(mint));
-    return r ? `struck in ${/^(kingdom|duchy|free city|caliphate|empire|republic|sultanate|principality|county|league|confederation|khanate|emirate)\b/i.test(r.name) ? 'the ' : ''}${r.name}` : mint === 'deep' ? 'struck in the deep' : 'of no realm you know';
+    return r ? `struck in ${spoken(r.name)}` : mint === 'deep' ? 'struck in the deep' : 'of no realm you know';
   }
 
   /** An amount of a mint's coin in words, in the metals it mints. */

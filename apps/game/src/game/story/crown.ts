@@ -12,7 +12,7 @@ import { dies } from '../../rules/heirs';
 import * as K from '../../rules/realm';
 import * as R from '../../rules/reign';
 import { valuesOf, type Values } from '../../rules/values';
-import { cap, DAY, listAnd } from '../../util';
+import { an, cap, DAY, listAnd } from '../../util';
 import type { MarketNode } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 import type { Army } from '../war/campaigns';
@@ -262,7 +262,7 @@ export class Crown {
         s.reign.dreads(6);
         return 'A herald goes, with a letter. It is a good letter. He asks whether there will be an answer, and you say that there will, and that he will see it from some way off.';
       case 'down':
-        this.falls(`You put it on the table, and go out by the kitchen. By evening they have noticed. By the end of the week it is as if there had never been a ${c.name}, but for the red cloth.`, true);
+        this.falls(`You put it on the table, and go out by the kitchen. By evening they have noticed. By the end of the week it is as if there had never been ${an(c.name)}, but for the red cloth.`, true);
         return 'You go out by the kitchen.';
     }
     return '';

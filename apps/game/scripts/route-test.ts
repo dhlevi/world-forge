@@ -49,6 +49,16 @@ ok(steps[1] < steps[0] && mins[1] > mins[0], `the most direct takes fewer steps,
 ok(road[1] > road[0], `keeping to the roads walks more on them (${Math.round((road[1] / targets.length) * 100)}% against ${Math.round((road[0] / targets.length) * 100)}%)`);
 ok(ford[1] <= ford[0], `going round rivers fords no more of them (${ford[1]} against ${ford[0]})`);
 
+// From a town by a strait, toward another over the water a long way off: as near as the land goes, or not at all, and soon said
+// (it was looked for once for every cell about the far side, for minutes, and the world answered nothing else).
+{
+  const by = w.settlements.find((s) => s.id === 't552')!, lw = new LocalWorld(w, by), g2 = new TravelGrid(lw), [tx, ty] = lw.tileAt(-92.974187, -45.440137), t = performance.now();
+  const r = g2.routeToward(0, 0, Math.floor(tx / CHUNK), Math.floor(ty / CHUNK), 600), s = (performance.now() - t) / 1000;
+  const d = (c: [number, number]) => Math.max(Math.abs(c[0] - Math.floor(tx / CHUNK)), Math.abs(c[1] - Math.floor(ty / CHUNK)));
+  ok(s < 40, `a way over the water is not looked for long (${s.toFixed(1)} s)`);
+  ok(!r || (r.partial && d(r.cells[r.cells.length - 1]) < d([0, 0])), 'and ends nearer, if there is one');
+}
+
 // Lines drawn about a place on the way (a siege): gone round, and not through; and a way that ends in them still found.
 {
   let round = 0, tried = 0, into = 0;

@@ -24,7 +24,7 @@ import { Health } from '../../actors/health';
 import type { TileAction } from '../field/fieldcraft';
 import { FieldWork } from '../field/fieldwork';
 import { tileKey } from './sites';
-import { cheb } from '../../util';
+import { an, cheb } from '../../util';
 
 export type LockQuality = 'poor' | 'common' | 'fine' | 'masterwork';
 /** How hard a lock is to pick, by its make. */
@@ -115,7 +115,7 @@ export class Locks extends FieldWork {
     if (!l || !a) return out;
     if (this.keyFor(x, y)) out.push({ id: 'unlock', label: `Unlock ${l.what} with your key` });
     const pick = Math.round(chanceFor(a, 'lockpicking', { difficulty: PICK_DC[l.quality] }).chance);
-    out.push({ id: 'pick', label: `Pick the lock of ${l.what}, a ${l.quality} lock (Lockpicking: ${pick} in 100)`, why: this.picks() ? null : 'You have no lockpicks.' });
+    out.push({ id: 'pick', label: `Pick the lock of ${l.what}, ${an(l.quality)} lock (Lockpicking: ${pick} in 100)`, why: this.picks() ? null : 'You have no lockpicks.' });
     const force = Math.round(chanceFor(a, 'athletics', { difficulty: FORCE_DC[l.quality] - (l.kind === 'chest' ? 10 : 0), mods: this.forceMods() }).chance);
     out.push({ id: 'force', label: `Force ${l.what}${this.count('crowbar') ? ' with your crowbar' : ''}, loudly (Athletics: ${force} in 100)` });
     return out;

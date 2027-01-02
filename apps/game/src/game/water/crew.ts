@@ -32,7 +32,7 @@ import {
 import { HULLS, ROW_KM } from '../../rules/own-ship';
 import { NATURES } from '../../rules/party-mind';
 import { careFor } from '../../rules/treatment';
-import { cap, kmBetween, listAnd, DAY } from '../../util';
+import { an, cap, kmBetween, listAnd, DAY } from '../../util';
 import type { PlacedPerson } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 import type { OwnShip, Ships } from './ships';
@@ -235,7 +235,7 @@ export class Crew {
     const port = this.portOf(ship);
     if (!port || !this.forHire(port).some((x) => x.p.id === h.p.id)) return 'They are not on the quay.';
     if (this.list(ship).length >= BUNKS[ship.hull]) return 'There is not a bunk left.';
-    if (h.post !== 'hand' && this.list(ship).some((x) => x.post === h.post)) return `You have a ${POSTS[h.post].name}.`;
+    if (h.post !== 'hand' && this.list(ship).some((x) => x.post === h.post)) return `You have ${an(POSTS[h.post].name)}.`;
     return (this.inv?.money() ?? 0) < h.wage * 2 ? 'You have not two days\' pay for them.' : null;
   }
   hire(ship: OwnShip, id: string): string {

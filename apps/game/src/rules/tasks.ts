@@ -3,6 +3,7 @@
  * using up a portion, eating raw food, cooking at a fire (Cooking), and mending (the thing's
  * `mend` skill with its kit).
  */
+import { an } from '../util';
 import type { Actor } from '../actors/actor';
 import { check, DC, type Grade } from '../actors/checks';
 import type { Moodlet } from '../actors/components/index';
@@ -135,7 +136,7 @@ export function mendNeeds(inv: Inventory, it: Item, beside: (names: string[]) =>
   if (m.at?.length && !beside(m.at)) return { why: `You need ${m.at.map((x) => `a ${x}`).join(' or ')} to work at.` };
   if (m.kit) {
     const kit = inv.d.items.find((x) => x.def === m.kit && (x.uses === undefined || x.uses > 0) && x.condition > 0);
-    if (!kit) return { why: `You need ${ITEM.get(m.kit)?.name ? `a ${ITEM.get(m.kit)!.name}` : 'the tools'}.` };
+    if (!kit) return { why: `You need ${ITEM.get(m.kit)?.name ? `${an(ITEM.get(m.kit)!.name)}` : 'the tools'}.` };
     return { why: null, kit };
   }
   return { why: null };

@@ -8,6 +8,7 @@
  * map, where it opens on foot in the place itself (screens/scene.ts shows it); the city view adds
  * walking in and leaving by a gate.
  */
+import { an } from '../util';
 import { DRINK_OF } from '../game/alchemy/alchemy';
 import { moneyText, Skills, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
@@ -326,7 +327,7 @@ export class PlaceScene {
     const on = a.gamesOn(site.id, Math.floor(this.play.now() / 86400));
     out.push({ id: 'arena-card', label: on.games ? `${on.grand ? 'The grand games' : 'The games'} today: watch the bouts, and bet on them` : 'Look at the board of the gladiators, and the next games' });
     const o = a.offer(site);
-    out.push('why' in o ? { id: 'arena-fight', label: 'Fight in the games', disabled: o.why } : { id: 'arena-fight', label: `Fight in the games: against ${o.foe.name}, a ${o.rank} (${o.foe.wins} won, ${o.foe.losses} lost), for ${moneyText(o.prize)}` });
+    out.push('why' in o ? { id: 'arena-fight', label: 'Fight in the games', disabled: o.why } : { id: 'arena-fight', label: `Fight in the games: against ${o.foe.name}, ${an(o.rank)} (${o.foe.wins} won, ${o.foe.losses} lost), for ${moneyText(o.prize)}` });
     if (on.grand) {
       const d = a.offer(site, true);
       out.push('why' in d ? { id: 'arena-death', label: 'Fight a bout to the death', disabled: d.why } : { id: 'arena-death', label: `Fight a bout to the death: against ${d.foe.name} (${d.foe.wins} won, ${d.foe.kills} killed), for ${moneyText(d.prize)}` });
@@ -540,7 +541,7 @@ export class PlaceScene {
         if (!a || !ins) return;
         this.play.advance(3600);
         const qual = { poor: -5, common: 0, fine: 5, masterwork: 10 }[ins.quality];
-        const g = check(a, 'music', { difficulty: DC.routine, mods: qual ? [{ why: `a ${ins.quality} instrument`, value: qual }] : [], now: this.play.now() }).grade;
+        const g = check(a, 'music', { difficulty: DC.routine, mods: qual ? [{ why: `${an(ins.quality)} instrument`, value: qual }] : [], now: this.play.now() }).grade;
         const crowd = Math.max(1, Math.min(6, this.h.site.population / 2500));
         const s = a.need(Skills);
         // (What folk give follows what work fetches here: E6.)

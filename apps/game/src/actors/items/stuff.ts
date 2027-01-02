@@ -8,6 +8,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { an } from '../../util';
 import { hashString } from '@worldforge/core/gen/rng';
 
 export interface StuffDef {
@@ -147,7 +148,7 @@ export function stoneWords(id: string, n = 1): string {
   const NUM = ['', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
   if (n > 1) return `${NUM[n] ?? n} ${s.plural ?? `${s.word}s`}`;
   if (/^pieces of /.test(s.plural ?? '')) return `a piece of ${s.word}`;
-  return `${/^[aeiou]/i.test(s.word) ? 'an' : 'a'} ${s.word}`;
+  return `${an(s.word)}`;
 }
 
 /** The word for a thing's stuff ("oak"), or nothing. */

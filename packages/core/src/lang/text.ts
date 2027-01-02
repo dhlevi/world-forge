@@ -37,5 +37,8 @@ export const listAnd = (l: readonly string[]): string => (l.length < 2 ? l.join(
 /** What a number is written with to put it in order: 1 "st", 2 "nd", 11 "th". */
 export const ordinalEnd = (n: number): string => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th');
 
-/** A word with its article: "an axe", "a sword". */
-export const an = (w: string): string => `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}`;
+/** A word with its article, as it is said: "an axe", "a sword", "a unicorn", "an heir". */
+export const an = (w: string): string => `${/^([aeiou]|hour|heir|honest|honour)/i.test(w) && !/^(uni(?![nm])|eu|ewe|us[eu]|once|one\b)/i.test(w) ? 'an' : 'a'} ${w}`;
+
+/** A realm's name as it is spoken of in a sentence ("the Kingdom of Ash", "Ruchsolek Raj"). */
+export const spoken = (name: string): string => (/ of /.test(name) && !/^the /i.test(name) ? `the ${name}` : name);

@@ -24,7 +24,7 @@ import { Needs } from '../../actors/needs';
 import { ALCH_EFFECT, DRIED_SHARE, effectsKnownAt, INGREDIENT, INGREDIENTS, plantIngredientId, type Ingredient } from '../../rules/alchemy';
 import { WOLFSBANE_DRAUGHT } from '../../rules/oils';
 import type { LocalPlant } from '../../worker/protocol';
-import { cap } from '../../util';
+import { an, cap } from '../../util';
 import { hashString } from '@worldforge/core/gen/rng';
 import { FieldWork } from '../field/fieldwork';
 import { ingredientOfItem } from '../../rules/magic';
@@ -547,7 +547,7 @@ export class Alchemist extends FieldWork {
     m.d.brews = [...(m.d.brews ?? []).filter((b) => brewKey(b) !== brewKey(kept)), kept];
     a.changed();
     const fx = p.effects.map((e) => `${ALCH_EFFECT.get(e.id)?.name ?? e.id} (${strengthWord(e.str)})`).join(', ');
-    return `You grind, steep and ${app.alembic ? 'distil' : 'boil'} them${app.bench ? ' at the bench' : ''}, and pour off a ${p.name}: ${fx}. (Alchemy: rolled ${r.roll} against ${r.chance}.)`;
+    return `You grind, steep and ${app.alembic ? 'distil' : 'boil'} them${app.bench ? ' at the bench' : ''}, and pour off ${an(p.name)}: ${fx}. (Alchemy: rolled ${r.roll} against ${r.chance}.)`;
   }
 
   /** The brews made before (to make again), with the ingredients for each carried or not. */

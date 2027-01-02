@@ -17,7 +17,7 @@ import { Inventory } from '../../actors/items/inventory';
 import { COURSE_KM, HULLS, MEND_DAYS, mendCost, RESALE, ROW_KM, ROW_S, ROW_S_KM, soundWords, STORM, WEAR_DAY, wayOf, type Hull } from '../../rules/own-ship';
 import { FENCE_SHIP } from '../../rules/piracy';
 import { shipName } from '../../rules/ship';
-import { bearing, cap, compassWord, kmBetween, DAY } from '../../util';
+import { an, bearing, cap, compassWord, kmBetween, DAY } from '../../util';
 import type { MarketNode } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 import { Crew, type CrewData, type Hand } from './crew';
@@ -121,7 +121,7 @@ export class Ships {
     const id = `own${++this.bought}`, name = shipName(hashString(`${this.s.o.gameId}#${id}`));
     this.own.push({ id, name, hull: h, sound: 1, at: { lon: m.lon, lat: m.lat, port: m.id, name: m.name }, since: this.g.time });
     this.s.player?.changed();
-    return `${cap(name)} is yours: a ${HULLS[h].name}, ${HULLS[h].about}. The shipwright pats her side, and has to look away.`;
+    return `${cap(name)} is yours: ${an(HULLS[h].name)}, ${HULLS[h].about}. The shipwright pats her side, and has to look away.`;
   }
   rename(ship: OwnShip, name: string): void {
     const t = name.replace(/[^\p{L}\p{N}' -]/gu, '').trim().slice(0, 32);

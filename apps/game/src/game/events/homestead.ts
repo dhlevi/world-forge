@@ -8,7 +8,7 @@
 import { check, DC } from '../../actors/checks';
 import { Inventory } from '../../actors/items/inventory';
 import type { SteadWalls } from '@worldforge/core/local/steads';
-import { chebXY, cap, DAY } from '../../util';
+import { an, chebXY, cap, DAY } from '../../util';
 import { DAY_COPPER } from '../../world/law';
 import { background } from '../../app/errors';
 import { moneyWords, type QuestOption } from '../quests';
@@ -375,7 +375,7 @@ export function takenByBailiffs(ev: Events): string {
     taken.set(ev.s.stock.name(b), (taken.get(ev.s.stock.name(b)) ?? 0) + 1);
     ev.s.stock.remove(b);
   }
-  for (const [name, n] of taken) said.push(n > 1 ? `${n} of your beasts (${name})` : `a ${name}`);
+  for (const [name, n] of taken) said.push(n > 1 ? `${n} of your beasts (${name})` : `${an(name)}`);
   ev.s.player?.changed();
   cleared(ev, h);
   const list = said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}` : said[0];

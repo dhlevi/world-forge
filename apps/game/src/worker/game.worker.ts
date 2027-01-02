@@ -11,7 +11,7 @@ import { TileRenderer } from '@worldforge/core/render/tiles';
 import { STEP_M, TravelGrid, wildness } from '@worldforge/core/local/travel';
 import { baronyAt } from '@worldforge/core/export/gamedata';
 import { CULTURES } from '@worldforge/core/names/cultures';
-import { personName } from '@worldforge/core/lore/names';
+import { personName, type PersonName } from '@worldforge/core/lore/names';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import type { RouteStep, FromWorker, StartSite, ToWorker, LocalSite, TravelArea } from './protocol';
 import { catalogue, cultureOf, regionAt, resetCatalogue, tonguesNear } from './catalogue';
@@ -332,12 +332,17 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       post({ type: 'catalogue', id: m.id, catalogue: catalogue(world) });
     } else if (m.type === 'names') {
       const r = mulberry32(hashString(`${m.seed}#names#${m.culture}`));
-      const male = [], female = [];
+      const male: PersonName[] = [], female: PersonName[] = [];
       for (let i = 0; i < m.count; i++) {
         male.push(personName(m.culture, false, r));
         female.push(personName(m.culture, true, r));
       }
-      post({ type: 'names', id: m.id, male, female });
+      // Each given name once, and then those drawn again: none is offered twice while there are others.
+      const once = (list: PersonName[]) => {
+        const first = (n: PersonName, i: number) => list.findIndex((x) => x.given === n.given) === i;
+        return [...list.filter(first), ...list.filter((n, i) => !first(n, i))];
+      };
+      post({ type: 'names', id: m.id, male: once(male), female: once(female) });
     } else if (m.type === 'site') {
       if (!local) throw new Error('No game started.');
       // The hall view of a delve or a grey dwarf hold (U4).
